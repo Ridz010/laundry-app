@@ -6,11 +6,6 @@ namespace App\Exceptions;
 
 use Throwable;
 
-/**
- * Kegagalan basis data dari driver mana pun (PDO atau MySQLi).
- * Kode error MySQL disimpan agar lapisan atas bisa menerjemahkannya
- * menjadi pesan ramah, mis. pelanggaran FOREIGN KEY RESTRICT.
- */
 class DatabaseException extends AppException
 {
     private const ERR_DUPLIKAT = 1062;
@@ -36,7 +31,6 @@ class DatabaseException extends AppException
         return $this->kodeMysql;
     }
 
-    /** Baris induk masih dirujuk tabel lain (ON DELETE RESTRICT). */
     public function isForeignKeyViolation(): bool
     {
         return in_array($this->kodeMysql, [self::ERR_FK_INDUK_DIPAKAI, self::ERR_FK_INDUK_TIDAK_ADA], true);

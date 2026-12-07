@@ -21,6 +21,12 @@ $batal = $pelanggan === null ? '/pelanggan' : '/pelanggan/show/' . $pelanggan->g
         </label>
         <?php if (isset($errors['no_hp'])): ?><p class="error"><?= e($errors['no_hp']) ?></p><?php endif; ?>
 
+        <label>Lokasi / alamat <span class="kecil">(boleh kosong)</span>
+            <input type="text" name="lokasi" maxlength="255" placeholder="Alamat, area, atau patokan"
+                   value="<?= e($old['lokasi'] ?? $pelanggan?->getLokasi()) ?>">
+        </label>
+        <?php if (isset($errors['lokasi'])): ?><p class="error"><?= e($errors['lokasi']) ?></p><?php endif; ?>
+
         <div class="aksi">
             <button type="submit" class="tombol">Simpan</button>
             <a class="tombol tombol-garis" href="<?= e(url($batal)) ?>">Batal</a>

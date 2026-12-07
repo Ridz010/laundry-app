@@ -11,13 +11,9 @@ use App\Exceptions\DatabaseException;
 use RuntimeException;
 use Tests\Dilewati;
 
-/**
- * Membantu tes yang memakai MySQL sungguhan. Semua perubahan dijalankan di
- * dalam transaksi lalu di-rollback, sehingga data seed tidak berubah.
- */
 final class BasisDataUji
 {
-    /** @param array<string, mixed> $configDb */
+
     public static function koneksi(array $configDb, string $driver): DatabaseInterface
     {
         try {
@@ -27,7 +23,6 @@ final class BasisDataUji
         }
     }
 
-    /** Menjalankan $uji di dalam transaksi yang selalu dibatalkan. */
     public static function dalamRollback(DatabaseInterface $db, callable $uji): void
     {
         Model::setConnection($db);

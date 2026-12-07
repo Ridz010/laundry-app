@@ -14,11 +14,6 @@ use App\Laporan\LaporanSisaTagihan;
 use DateTimeImmutable;
 use DateTimeInterface;
 
-/**
- * Menampilkan dan mengekspor laporan.
- * Polymorphism: lihat() dan csv() bekerja dengan tipe interface Laporan,
- * tidak peduli objek sebenarnya LaporanBulanan, LaporanHarian, dst.
- */
 final class LaporanController extends Controller
 {
     private const JENIS = [
@@ -56,7 +51,7 @@ final class LaporanController extends Controller
         header('Content-Disposition: attachment; filename="' . $laporan->namaFile() . '.csv"');
 
         $keluaran = fopen('php://output', 'w');
-        fwrite($keluaran, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
+        fwrite($keluaran, "\xEF\xBB\xBF");
         fputcsv($keluaran, [$laporan->judul()], ';');
         fputcsv($keluaran, array_map(static fn (array $k): string => $k[0], $laporan->kolom()), ';');
         foreach ($laporan->baris() as $baris) {
@@ -86,7 +81,6 @@ final class LaporanController extends Controller
         };
     }
 
-    /** @return array{tahun: string, tanggal: string, dari: string, sampai: string, semua: string} */
     private function filter(): array
     {
         $hariIni = new DateTimeImmutable('today');
@@ -101,7 +95,6 @@ final class LaporanController extends Controller
         ];
     }
 
-    /** Angka memakai koma desimal (Excel Indonesia); teks yang diawali = + - @ diberi ' (cegah CSV injection). */
     private function selCsv(mixed $nilai, string $format): string
     {
         if ($nilai instanceof DateTimeInterface) {

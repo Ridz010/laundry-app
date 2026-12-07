@@ -9,28 +9,19 @@ use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use DateTimeImmutable;
 
-/**
- * Order cucian beserta detail layanannya.
- * - Tahap A: class constant STATUS_* dan KELIPATAN_PEMBULATAN, static method bulatkan().
- * - Tahap B: property private; setter menjaga waktu_ambil/estimasi >= tanggal_masuk,
- *   status cucian hanya boleh maju (Diterima -> Diproses -> Selesai -> Diambil).
- * - Tahap H: invariant dijaga di objek, penyimpanan order + detail + total dan
- *   pencatatan pembayaran dijalankan dalam satu transaksi.
- */
 final class OrderCucian extends Model
 {
     public const STATUS_DITERIMA = 'Diterima';
     public const STATUS_DIPROSES = 'Diproses';
     public const STATUS_SELESAI = 'Selesai';
     public const STATUS_DIAMBIL = 'Diambil';
-    /** Urutan alur cucian; indeks dipakai untuk memastikan status hanya maju. */
+
     public const ALUR_STATUS = [self::STATUS_DITERIMA, self::STATUS_DIPROSES, self::STATUS_SELESAI, self::STATUS_DIAMBIL];
 
     public const BAYAR_BELUM = 'Belum Bayar';
     public const BAYAR_DP = 'DP';
     public const BAYAR_LUNAS = 'Lunas';
 
-    /** Subtotal dibulatkan ke bawah ke kelipatan ini (catatan toko: Rp1.000). */
     public const KELIPATAN_PEMBULATAN = 1000;
 
     private ?int $id = null;
@@ -43,7 +34,7 @@ final class OrderCucian extends Model
     private float $totalHarga = 0.0;
     private float $totalDibayar = 0.0;
     private string $namaPelanggan = '';
-    /** @var list<DetailOrder> */
+
     private array $detail = [];
 
     public function __construct(int $idPelanggan, ?DateTimeImmutable $tanggalMasuk = null, ?DateTimeImmutable $estimasiSelesai = null)
@@ -66,17 +57,11 @@ final class OrderCucian extends Model
         ];
     }
 
-    /**
-     * SATU-SATUNYA tempat aturan pembulatan harga.
-     * Contoh: 3,7 kg x Rp12.000 = 44.400 -> 44.000.
-     * round(..., 2) lebih dulu mencegah galat float (mis. 35999,999 -> 35.000).
-     */
     public static function bulatkan(float $nilai): float
     {
         return floor(round($nilai, 2) / self::KELIPATAN_PEMBULATAN) * self::KELIPATAN_PEMBULATAN;
     }
 
-    /** Status pembayaran dihitung dari total yang sudah dibayar. */
     public static function statusPembayaranDari(float $dibayar, float $total): string
     {
         return match (true) {
@@ -85,10 +70,6 @@ final class OrderCucian extends Model
             default => self::BAYAR_LUNAS,
         };
     }
-
-    // ------------------------------------------------------------------
-    // Getter
-    // ------------------------------------------------------------------
 
     public function getId(): ?int
     {
@@ -145,23 +126,17 @@ final class OrderCucian extends Model
         return max(0.0, $this->totalHarga - $this->totalDibayar);
     }
 
-    /** @return list<DetailOrder> */
     public function getDetail(): array
     {
         return $this->detail;
     }
 
-    /** Status yang masih bisa dituju dari status sekarang (untuk tombol di View). */
     public function statusBerikutnya(): array
     {
         $posisi = array_search($this->statusCucian, self::ALUR_STATUS, true);
 
         return array_slice(self::ALUR_STATUS, $posisi + 1);
     }
-
-    // ------------------------------------------------------------------
-    // Setter dan aturan domain
-    // ------------------------------------------------------------------
 
     public function setIdPelanggan(int $idPelanggan): void
     {
@@ -187,7 +162,6 @@ final class OrderCucian extends Model
         $this->waktuAmbil = $waktu;
     }
 
-    /** Satu layanan hanya boleh satu baris per order (PK id_order + id_layanan). */
     public function tambahDetail(DetailOrder $detail): void
     {
         foreach ($this->detail as $ada) {
@@ -199,7 +173,6 @@ final class OrderCucian extends Model
         $this->totalHarga = array_sum(array_map(static fn (DetailOrder $d): float => $d->getSubtotal(), $this->detail));
     }
 
-    /** Status hanya boleh maju; saat Diambil, waktu_ambil otomatis diisi. */
     public function ubahStatusCucian(string $statusBaru, ?DateTimeImmutable $waktu = null): void
     {
         if (!in_array($statusBaru, $this->statusBerikutnya(), true)) {
@@ -214,11 +187,6 @@ final class OrderCucian extends Model
         $this->statusCucian = $statusBaru;
     }
 
-    // ------------------------------------------------------------------
-    // Penyimpanan (transaksi)
-    // ------------------------------------------------------------------
-
-    /** Simpan order + semua detail + total_harga dalam SATU transaksi. */
     public function simpanBaru(): void
     {
         if ($this->id !== null) {
@@ -251,11 +219,6 @@ final class OrderCucian extends Model
         ]);
     }
 
-    /**
-     * Mencatat pembayaran (boleh bertahap) lalu menghitung ulang status_pembayaran.
-     * Baris order dikunci (FOR UPDATE) agar dua pembayaran bersamaan tidak
-     * melebihi sisa tagihan.
-     */
     public function terimaPembayaran(string $metode, float $jumlah, ?DateTimeImmutable $waktu = null): Pembayaran
     {
         $pembayaran = new Pembayaran((int) $this->id, $metode, $jumlah, $waktu);
@@ -285,10 +248,6 @@ final class OrderCucian extends Model
         });
     }
 
-    // ------------------------------------------------------------------
-    // Pencarian
-    // ------------------------------------------------------------------
-
     public static function temukan(int $id): self
     {
         $baris = self::queryRingkas()->where('o.id_order', '=', $id)->first();
@@ -301,7 +260,6 @@ final class OrderCucian extends Model
         return $order;
     }
 
-    /** @return list<self> */
     public static function daftar(?string $status = null, ?string $namaPelanggan = null): array
     {
         $q = self::queryRingkas()->orderBy('o.id_order', 'DESC');
@@ -315,7 +273,6 @@ final class OrderCucian extends Model
         return array_map(self::dariBaris(...), $q->get());
     }
 
-    /** @return list<self> */
     public static function milikPelanggan(int $idPelanggan): array
     {
         $baris = self::queryRingkas()->where('o.id_pelanggan', '=', $idPelanggan)->orderBy('o.id_order', 'DESC')->get();
@@ -323,7 +280,6 @@ final class OrderCucian extends Model
         return array_map(self::dariBaris(...), $baris);
     }
 
-    /** @return list<self> */
     public static function padaTanggal(DateTimeImmutable $tanggal): array
     {
         $baris = self::queryRingkas()
@@ -339,17 +295,11 @@ final class OrderCucian extends Model
         return self::query()->where('status_cucian', '!=', self::STATUS_DIAMBIL)->count();
     }
 
-    /** Total seluruh tagihan yang belum dibayar pelanggan. */
     public static function totalSisaTagihan(): float
     {
         return max(0.0, self::query()->sum('total_harga') - Pembayaran::totalSemua());
     }
 
-    /**
-     * Rekap nilai order per bulan berdasarkan tanggal_masuk.
-     *
-     * @return array<int, array{jumlah_order: int, nilai_order: float}> kunci = bulan 1..12
-     */
     public static function rekapBulanan(int $tahun): array
     {
         $baris = self::query()
@@ -369,12 +319,6 @@ final class OrderCucian extends Model
         return $hasil;
     }
 
-    /**
-     * Sisa tagihan per order: LEFT JOIN pembayaran agar order yang belum
-     * pernah dibayar tetap muncul dengan total dibayar 0 (Laporan JOIN 2).
-     *
-     * @return list<self>
-     */
     public static function daftarSisaTagihan(bool $hanyaBelumLunas): array
     {
         $q = self::queryRingkas()->orderBy('o.id_order');
@@ -385,11 +329,6 @@ final class OrderCucian extends Model
         return array_map(self::dariBaris(...), $q->get());
     }
 
-    /**
-     * Rincian nota: JOIN 4 tabel order_cucian, pelanggan, detail_order, layanan (Laporan JOIN 1).
-     *
-     * @return list<array<string, mixed>>
-     */
     public static function rincianNota(DateTimeImmutable $dari, DateTimeImmutable $sampai): array
     {
         return self::query('o')
@@ -404,7 +343,6 @@ final class OrderCucian extends Model
             ->get();
     }
 
-    /** Query dasar: order + nama pelanggan + total dibayar (LEFT JOIN pembayaran). */
     private static function queryRingkas(): \App\Database\QueryBuilder
     {
         return self::query('o')
@@ -425,7 +363,6 @@ final class OrderCucian extends Model
             ->groupBy('o.id_order', 'p.nama_pelanggan');
     }
 
-    /** @param array<string, mixed> $b */
     private static function dariBaris(array $b): self
     {
         $order = new self((int) $b['id_pelanggan'], new DateTimeImmutable((string) $b['tanggal_masuk']));

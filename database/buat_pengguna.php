@@ -2,13 +2,6 @@
 
 declare(strict_types=1);
 
-/*
- * Membuat akun baru atau mengganti password akun yang sudah ada.
- *   php database/buat_pengguna.php <username> <password> [pemilik|kasir]
- * Contoh mengganti password awal pemilik:
- *   php database/buat_pengguna.php samsudin PasswordBaruYangKuat pemilik
- */
-
 use App\Core\Autoloader;
 use App\Core\Model;
 use App\Database\ConnectionFactory;

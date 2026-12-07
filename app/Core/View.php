@@ -6,13 +6,9 @@ namespace App\Core;
 
 use App\Exceptions\AppException;
 
-/**
- * Perender template PHP. View hanya menerima data siap tampil dari Controller
- * dan tidak pernah menyentuh basis data.
- */
 final class View
 {
-    /** @param array<string, mixed> $dataBersama data yang tersedia di semua view (mis. pengguna login) */
+
     public function __construct(
         private readonly string $folder,
         private array $dataBersama = [],
@@ -24,7 +20,6 @@ final class View
         $this->dataBersama[$kunci] = $nilai;
     }
 
-    /** @param array<string, mixed> $data */
     public function render(string $template, array $data = [], ?string $layout = 'layouts/main'): string
     {
         $data = array_merge($this->dataBersama, $data);
@@ -33,7 +28,6 @@ final class View
         return $layout === null ? $konten : $this->muat($layout, $data + ['konten' => $konten]);
     }
 
-    /** @param array<string, mixed> $data */
     private function muat(string $template, array $data): string
     {
         $file = $this->folder . '/' . $template . '.php';

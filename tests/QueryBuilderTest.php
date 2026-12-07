@@ -9,7 +9,6 @@ use App\Database\QueryBuilder;
 use App\Exceptions\DatabaseException;
 use Tests\Support\FakeDatabase;
 
-/** Tahap G: memeriksa SQL yang dihasilkan QueryBuilder dan binding-nya. */
 final class QueryBuilderTest extends TestCase
 {
     private function qb(?FakeDatabase $db = null): QueryBuilder

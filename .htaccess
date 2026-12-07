@@ -1,5 +1,3 @@
-# Bila aplikasi dibuka lewat http://localhost/LaundryApp/, arahkan semua request
-# ke folder public/ sehingga app/, config/, database/, dan .env tidak bisa diakses.
 Options -Indexes
 
 <IfModule mod_rewrite.c>

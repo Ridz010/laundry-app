@@ -7,26 +7,13 @@ namespace App\Validation;
 use App\Exceptions\ValidationException;
 use DateTimeImmutable;
 
-/**
- * Validasi input formulir di Controller sebelum objek domain dibuat (Tahap H).
- * Aturan ditulis sebagai string, mis. 'required|numeric|gt:0'.
- *
- * Aturan tersedia: required, nullable, max:n, min:n, numeric, integer, gt:n,
- * gte:n, in:a,b,c, date (Y-m-d), datetime (Y-m-d\TH:i), phone, username.
- *
- * Angka berformat Indonesia ("2,5") dinormalkan menjadi "2.5".
- */
 final class Validator
 {
-    /** @var array<string, string> */
+
     private array $errors = [];
-    /** @var array<string, mixed> */
+
     private array $bersih = [];
 
-    /**
-     * @param array<string, mixed>  $data
-     * @param array<string, string> $rules
-     */
     private function __construct(private readonly array $data, private readonly array $rules)
     {
         foreach ($this->rules as $field => $aturan) {
@@ -34,10 +21,6 @@ final class Validator
         }
     }
 
-    /**
-     * @param array<string, mixed>  $data
-     * @param array<string, string> $rules
-     */
     public static function make(array $data, array $rules): self
     {
         return new self($data, $rules);
@@ -48,18 +31,11 @@ final class Validator
         return $this->errors !== [];
     }
 
-    /** @return array<string, string> */
     public function errors(): array
     {
         return $this->errors;
     }
 
-    /**
-     * Data yang lolos validasi (hanya field yang punya aturan). String kosong menjadi null.
-     *
-     * @return array<string, mixed>
-     * @throws ValidationException bila ada error
-     */
     public function validasi(): array
     {
         if ($this->gagal()) {
@@ -69,7 +45,6 @@ final class Validator
         return $this->bersih;
     }
 
-    /** @param list<string> $aturan */
     private function periksa(string $field, array $aturan): void
     {
         $nilai = $this->data[$field] ?? null;
@@ -131,7 +106,7 @@ final class Validator
 
     private function normalkanAngka(string $nilai): string
     {
-        // "1.250,5" -> "1250.5"; "2,5" -> "2.5"
+
         if (str_contains($nilai, ',')) {
             $nilai = str_replace(['.', ','], ['', '.'], $nilai);
         }

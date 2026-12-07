@@ -7,14 +7,9 @@ namespace App\Laporan;
 use App\Models\OrderCucian;
 use App\Models\Pembayaran;
 
-/**
- * Rekap pendapatan per bulan dalam satu tahun dengan dua basis:
- *  - nilai order  : SUM(total_harga) berdasarkan tanggal_masuk (Laporan Query 2),
- *  - uang diterima: SUM(jumlah_bayar) berdasarkan waktu_pembayaran.
- */
 final class LaporanBulanan implements Laporan
 {
-    /** @var list<array<string, mixed>> */
+
     private array $baris = [];
 
     public function __construct(private readonly int $tahun)

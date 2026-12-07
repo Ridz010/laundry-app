@@ -10,17 +10,10 @@ use App\Exceptions\ValidationException;
 use App\Models\Pengguna;
 use DateTimeImmutable;
 
-/**
- * Kelas dasar semua Controller (Tahap C: abstract class + template method).
- * jalankan() adalah alur tetap (cek login -> panggil aksi); subclass hanya
- * menulis aksi dan boleh meng-override wajibLogin().
- * Controller hanya: membaca request, memanggil Model, memilih View.
- */
 abstract class Controller
 {
     private ?string $redirectTerakhir = null;
 
-    /** @param array<string, mixed> $config */
     public function __construct(
         protected readonly Request $request,
         protected readonly Session $session,
@@ -29,7 +22,6 @@ abstract class Controller
     ) {
     }
 
-    /** @param list<int|string> $parameter */
     final public function jalankan(string $aksi, array $parameter = []): void
     {
         if ($this->wajibLogin() && $this->pengguna() === null) {
@@ -44,13 +36,11 @@ abstract class Controller
         $this->$aksi(...$parameter);
     }
 
-    /** Override menjadi false untuk halaman publik (mis. login). */
     protected function wajibLogin(): bool
     {
         return true;
     }
 
-    /** @return array{id: int, username: string, peran: string}|null */
     protected function pengguna(): ?array
     {
         $data = $this->session->get('pengguna');
@@ -65,7 +55,6 @@ abstract class Controller
         }
     }
 
-    /** @param array<string, mixed> $data */
     protected function render(string $template, array $data = [], ?string $layout = 'layouts/main'): void
     {
         echo $this->view->render($template, $data + [
@@ -98,11 +87,6 @@ abstract class Controller
         $this->redirect($path);
     }
 
-    /**
-     * Kembali ke formulir sambil membawa pesan error per field dan input lama.
-     *
-     * @param array<string, mixed> $inputLama
-     */
     protected function kembaliDenganError(string $path, ValidationException $e, array $inputLama): void
     {
         $this->session->flash('errors', $e->errors());
@@ -110,7 +94,6 @@ abstract class Controller
         $this->gagalKe($path, 'Periksa kembali isian yang ditandai.');
     }
 
-    /** Membaca tanggal Y-m-d dari query string; nilai tidak valid diganti $bawaan. */
     protected function tanggalDariQuery(string $kunci, DateTimeImmutable $bawaan): DateTimeImmutable
     {
         $teks = (string) $this->request->query($kunci, '');
@@ -119,7 +102,6 @@ abstract class Controller
         return $tanggal !== false && $tanggal->format('Y-m-d') === $teks ? $tanggal : $bawaan;
     }
 
-    /** Tujuan redirect terakhir; dipakai pengujian integrasi. */
     public function redirectTerakhir(): ?string
     {
         return $this->redirectTerakhir;

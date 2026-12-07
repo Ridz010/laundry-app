@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Pembungkus session PHP yang aman: cookie httponly + SameSite, strict mode,
- * regenerasi ID saat login, dan flash message (pesan sekali tampil).
- * Di CLI (pengujian) session disimulasikan dengan array biasa.
- */
 final class Session
 {
     private const KUNCI_FLASH = '_flash';
@@ -52,7 +47,6 @@ final class Session
         unset($_SESSION[$kunci]);
     }
 
-    /** Ganti ID session (mencegah session fixation), dipanggil setelah login. */
     public function regenerasi(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -76,7 +70,6 @@ final class Session
         }
     }
 
-    /** Simpan data untuk request berikutnya saja (pesan sukses, error form, input lama). */
     public function flash(string $kunci, mixed $nilai): void
     {
         $_SESSION[self::KUNCI_FLASH][$kunci] = $nilai;

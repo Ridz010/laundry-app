@@ -6,10 +6,6 @@ namespace App\Core;
 
 use App\Exceptions\AppException;
 
-/**
- * Perlindungan CSRF: satu token acak per session, wajib dikirim pada setiap
- * form POST (field _csrf) dan dibandingkan dengan hash_equals.
- */
 final class Csrf
 {
     public const FIELD = '_csrf';

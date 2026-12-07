@@ -9,33 +9,27 @@ use App\Exceptions\DatabaseException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 
-/**
- * Entitas pelanggan laundry.
- * - Tahap A: class, constructor berparameter, static member Pelanggan::buat().
- * - Tahap B (Encapsulation): property private, setter memvalidasi state
- *   (nama tidak kosong, no HP berformat angka).
- * - Tahap C: mewarisi Model (tableName, rules).
- * - Tahap E/F/G: CRUD lewat QueryBuilder, berjalan di PDO maupun MySQLi.
- */
 final class Pelanggan extends Model
 {
     public const PANJANG_NAMA_MAKS = 100;
+    public const PANJANG_LOKASI_MAKS = 255;
 
     private ?int $id;
     private string $nama;
     private ?string $noHp;
+    private ?string $lokasi;
 
-    public function __construct(string $nama, ?string $noHp = null, ?int $id = null)
+    public function __construct(string $nama, ?string $noHp = null, ?int $id = null, ?string $lokasi = null)
     {
         $this->setNama($nama);
         $this->setNoHp($noHp);
+        $this->setLokasi($lokasi);
         $this->id = $id;
     }
 
-    /** Named constructor (static member) untuk pelanggan baru. */
-    public static function buat(string $nama, ?string $noHp = null): self
+    public static function buat(string $nama, ?string $noHp = null, ?string $lokasi = null): self
     {
-        return new self($nama, $noHp);
+        return new self($nama, $noHp, null, $lokasi);
     }
 
     public static function tableName(): string
@@ -48,6 +42,7 @@ final class Pelanggan extends Model
         return [
             'nama_pelanggan' => 'required|max:' . self::PANJANG_NAMA_MAKS,
             'no_hp'          => 'nullable|phone|max:20',
+            'lokasi'         => 'nullable|max:' . self::PANJANG_LOKASI_MAKS,
         ];
     }
 
@@ -64,6 +59,20 @@ final class Pelanggan extends Model
     public function getNoHp(): ?string
     {
         return $this->noHp;
+    }
+
+    public function getLokasi(): ?string
+    {
+        return $this->lokasi;
+    }
+
+    public function setLokasi(?string $lokasi): void
+    {
+        $lokasi = trim($lokasi ?? '');
+        if (mb_strlen($lokasi) > self::PANJANG_LOKASI_MAKS) {
+            throw ValidationException::untuk('lokasi', 'Lokasi maksimal 255 karakter.');
+        }
+        $this->lokasi = $lokasi === '' ? null : $lokasi;
     }
 
     public function setNama(string $nama): void
@@ -87,27 +96,17 @@ final class Pelanggan extends Model
         $this->noHp = $noHp === '' ? null : $noHp;
     }
 
-    // ------------------------------------------------------------------
-    // Akses data
-    // ------------------------------------------------------------------
-
-    /** @param array<string, mixed> $baris */
     public static function dariBaris(array $baris): self
     {
-        return new self((string) $baris['nama_pelanggan'], $baris['no_hp'], (int) $baris['id_pelanggan']);
+        return new self((string) $baris['nama_pelanggan'], $baris['no_hp'], (int) $baris['id_pelanggan'], $baris['lokasi'] ?? null);
     }
 
-    /**
-     * Daftar pelanggan, opsional dicari berdasarkan nama atau no HP.
-     *
-     * @return list<self>
-     */
     public static function cari(?string $kataKunci = null): array
     {
         $q = self::query()->orderBy('nama_pelanggan');
         if ($kataKunci !== null && $kataKunci !== '') {
             $pola = '%' . addcslashes($kataKunci, '%_\\') . '%';
-            $q->where('nama_pelanggan', 'LIKE', $pola)->orWhere('no_hp', 'LIKE', $pola);
+            $q->where('nama_pelanggan', 'LIKE', $pola)->orWhere('no_hp', 'LIKE', $pola)->orWhere('lokasi', 'LIKE', $pola);
         }
 
         return array_map(self::dariBaris(...), $q->get());
@@ -123,10 +122,9 @@ final class Pelanggan extends Model
         return self::dariBaris($baris);
     }
 
-    /** INSERT bila baru, UPDATE bila sudah punya id. */
     public function simpan(): void
     {
-        $data = ['nama_pelanggan' => $this->nama, 'no_hp' => $this->noHp];
+        $data = ['nama_pelanggan' => $this->nama, 'no_hp' => $this->noHp, 'lokasi' => $this->lokasi];
 
         try {
             if ($this->id === null) {
@@ -142,16 +140,11 @@ final class Pelanggan extends Model
         }
     }
 
-    /**
-     * Menghapus pelanggan. Bila masih punya order, MySQL menolak
-     * (FOREIGN KEY ON DELETE RESTRICT) dan DatabaseException diteruskan ke Controller.
-     */
     public function hapus(): void
     {
         self::query()->where('id_pelanggan', '=', (int) $this->id)->delete();
     }
 
-    /** @return list<OrderCucian> */
     public function riwayatOrder(): array
     {
         return OrderCucian::milikPelanggan((int) $this->id);

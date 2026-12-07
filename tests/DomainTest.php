@@ -13,7 +13,6 @@ use App\Models\Pembayaran;
 use App\Validation\Validator;
 use DateTimeImmutable;
 
-/** Tahap A, B, H: objek domain dan invariant-nya (tanpa basis data). */
 final class DomainTest extends TestCase
 {
     public function testPelangganDibuatLewatStaticBuat(): void
@@ -22,6 +21,46 @@ final class DomainTest extends TestCase
         $this->assertSame('Alif', $p->getNama());
         $this->assertSame('08123456789', $p->getNoHp());
         $this->assertSame(null, $p->getId());
+    }
+
+    public function testLokasiPelangganOpsionalDanTervalidasi(): void
+    {
+        $p = Pelanggan::buat('Contoh', null, '  Kilo 15, Balikpapan  ');
+        $this->assertSame('Kilo 15, Balikpapan', $p->getLokasi());
+        $p->setLokasi('  ');
+        $this->assertSame(null, $p->getLokasi());
+        $this->assertSame(null, Pelanggan::buat('Contoh')->getLokasi());
+        $this->assertThrows(ValidationException::class, fn () => $p->setLokasi(str_repeat('a', 256)));
+        $this->assertThrows(ValidationException::class, fn () => Validator::make(['nama_pelanggan' => 'Contoh', 'lokasi' => str_repeat('a', 256)], Pelanggan::rules())->validasi());
+    }
+
+    public function testAkunDemoMemverifikasiPassword(): void
+    {
+        $p = \App\Models\Pengguna::baru('demo', 'fitrah123', 'pemilik');
+        $this->assertTrue($p->cocokkanPassword('fitrah123'));
+        $this->assertTrue(!$p->cocokkanPassword('salah123'));
+    }
+
+    public function testPasswordSeedDihashSaatLoginPertama(): void
+    {
+        $db = new \Tests\Support\FakeDatabase();
+        \App\Core\Model::setConnection($db);
+        $p = new \App\Models\Pengguna('samsudin', 'fitrah123', 'pemilik', 1);
+        $this->assertTrue(!$p->cocokkanPassword('salah123'));
+        $this->assertSame('', $db->sqlTerakhir);
+        $this->assertTrue($p->cocokkanPassword('fitrah123'));
+        $this->assertTrue(str_starts_with($db->sqlTerakhir, 'UPDATE pengguna SET password_hash'));
+        $hash = array_values(array_filter($db->paramTerakhir, fn ($v) => is_string($v) && password_verify('fitrah123', $v)));
+        $this->assertSame(1, count($hash));
+        $db->sqlTerakhir = '';
+        $this->assertTrue($p->cocokkanPassword('fitrah123'));
+        $this->assertSame('', $db->sqlTerakhir);
+    }
+
+    public function testPasswordPolosSelainSeedDitolak(): void
+    {
+        $p = new \App\Models\Pengguna('kasir01', 'fitrah123', 'kasir', 2);
+        $this->assertTrue(!$p->cocokkanPassword('fitrah123'));
     }
 
     public function testNamaPelangganKosongDitolak(): void
@@ -49,7 +88,7 @@ final class DomainTest extends TestCase
 
     public function testDataLaporanTotal282Ribu(): void
     {
-        // [jumlah, harga_satuan, subtotal] dari Laporan 4.5
+
         $data = [[2.5, 8000, 20000], [6, 8000, 48000], [3.7, 12000, 44000], [4.6, 8000, 36000], [2.8, 8000, 22000],
             [1.6, 8000, 12000], [5, 8000, 40000], [4, 8000, 32000], [3.5, 8000, 28000]];
         $total = 0.0;

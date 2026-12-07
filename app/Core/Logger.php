@@ -6,7 +6,6 @@ namespace App\Core;
 
 use Throwable;
 
-/** Mencatat error teknis ke storage/logs/app.log (tidak pernah ditampilkan ke pengguna). */
 final class Logger
 {
     public function __construct(private readonly string $file)

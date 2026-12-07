@@ -6,19 +6,14 @@ namespace Tests;
 
 use Throwable;
 
-/**
- * Kerangka uji mini tanpa PHPUnit. Setiap method publik berawalan "test"
- * dijalankan oleh jalankan(); assert gagal melempar GagalUji.
- */
 abstract class TestCase
 {
     private int $lulus = 0;
-    /** @var list<string> */
+
     private array $gagal = [];
-    /** @var list<string> */
+
     private array $dilewati = [];
 
-    /** @return array{lulus: int, gagal: list<string>, dilewati: list<string>} */
     public function jalankan(): array
     {
         foreach (get_class_methods($this) as $method) {
@@ -56,11 +51,6 @@ abstract class TestCase
         }
     }
 
-    /**
-     * @template T of Throwable
-     * @param class-string<T> $kelas
-     * @return T exception yang tertangkap (untuk diperiksa lebih lanjut)
-     */
     protected function assertThrows(string $kelas, callable $aksi): Throwable
     {
         try {

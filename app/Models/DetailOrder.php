@@ -7,12 +7,6 @@ namespace App\Models;
 use App\Core\Model;
 use App\Exceptions\ValidationException;
 
-/**
- * Satu baris layanan di dalam order (tabel penghubung order_cucian - layanan).
- * Invariant (dijaga constructor/setter): jumlah > 0, harga_satuan >= 0,
- * subtotal selalu = OrderCucian::bulatkan(jumlah x harga_satuan).
- * Subtotal tidak punya setter publik sehingga tidak bisa diisi sembarangan.
- */
 final class DetailOrder extends Model
 {
     private ?int $idOrder;
@@ -39,7 +33,6 @@ final class DetailOrder extends Model
         $this->setJumlah($jumlah);
     }
 
-    /** Membuat detail dengan menyalin tarif layanan saat ini (harga terkunci untuk order ini). */
     public static function dariLayanan(Layanan $layanan, float $jumlah): self
     {
         return new self((int) $layanan->getId(), $jumlah, $layanan->getTarif(), null, $layanan->getLabel(), $layanan->getSatuan());
@@ -119,11 +112,6 @@ final class DetailOrder extends Model
         $this->subtotal = OrderCucian::bulatkan($this->jumlah * $this->hargaSatuan);
     }
 
-    // ------------------------------------------------------------------
-    // Akses data
-    // ------------------------------------------------------------------
-
-    /** Dipanggil OrderCucian::simpanBaru() di dalam transaksi. */
     public function simpanUntuk(int $idOrder): void
     {
         $this->idOrder = $idOrder;
@@ -136,7 +124,6 @@ final class DetailOrder extends Model
         ]);
     }
 
-    /** @return list<self> */
     public static function untukOrder(int $idOrder): array
     {
         $baris = self::query('d')
@@ -149,12 +136,6 @@ final class DetailOrder extends Model
         return array_map(self::dariBaris(...), $baris);
     }
 
-    /**
-     * Subtotal diambil dari basis data apa adanya: riwayat order tidak boleh
-     * berubah walaupun aturan pembulatan diubah di kemudian hari.
-     *
-     * @param array<string, mixed> $b
-     */
     private static function dariBaris(array $b): self
     {
         $detail = new self(

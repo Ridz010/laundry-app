@@ -9,19 +9,10 @@ use PDO;
 use PDOException;
 use PDOStatement;
 
-/**
- * Implementasi DatabaseInterface dengan PDO (Tahap F).
- * - DSN utf8mb4, ERRMODE_EXCEPTION, FETCH_ASSOC, EMULATE_PREPARES=false
- *   (prepared statement asli dari server MySQL).
- * - Tanpa parameter: exec() untuk perintah dan query() untuk SELECT.
- * - Dengan parameter: prepare() + bindValue() dengan named binding (:nama).
- * Polymorphism: menggantikan MysqliConnection tanpa perubahan di Model/Controller.
- */
 final class PdoConnection implements DatabaseInterface
 {
     private ?PDO $pdo = null;
 
-    /** @param array{host: string, port: int, name: string, user: string, pass: string, charset: string} $config */
     public function __construct(private readonly array $config)
     {
     }
@@ -94,13 +85,12 @@ final class PdoConnection implements DatabaseInterface
         $this->bungkus(fn () => $this->koneksi()->rollBack());
     }
 
-    /** @param array<int|string, mixed> $params */
     private function siapkan(string $sql, array $params): PDOStatement
     {
         $stmt = $this->koneksi()->prepare($sql);
 
         foreach ($params as $kunci => $nilai) {
-            // List posisional dimulai dari 1 pada PDO; named binding memakai ":nama".
+
             $placeholder = is_int($kunci) ? $kunci + 1 : (str_starts_with($kunci, ':') ? $kunci : ':' . $kunci);
             $stmt->bindValue($placeholder, $nilai, match (true) {
                 is_int($nilai) => PDO::PARAM_INT,
@@ -123,7 +113,6 @@ final class PdoConnection implements DatabaseInterface
         }
     }
 
-    /** errorInfo[1] berisi kode error asli MySQL (mis. 1451). */
     private function kodeMysql(PDOException $e): int
     {
         return (int) ($e->errorInfo[1] ?? 0);

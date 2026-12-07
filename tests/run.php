@@ -2,12 +2,6 @@
 
 declare(strict_types=1);
 
-/*
- * Menjalankan semua tes: php tests/run.php
- * Tes basis data (DriverSwitchTest, IntegrationTest) dilewati (S) bila MySQL
- * belum siap; tes lain tetap berjalan.
- */
-
 use Tests\DomainTest;
 use Tests\DriverSwitchTest;
 use Tests\IntegrationTest;

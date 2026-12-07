@@ -2,12 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- * Konfigurasi aplikasi. Nilai dibaca dari file .env sederhana (KEY=VALUE)
- * di root proyek, lalu dari environment variable, lalu nilai bawaan.
- * Tidak ada kredensial yang ditulis di dalam kelas.
- */
-
 $envFile = dirname(__DIR__) . '/.env';
 $env = [];
 
@@ -42,7 +36,7 @@ return [
         'driver'  => $get('DB_DRIVER', 'pdo'),
         'host'    => $get('DB_HOST', '127.0.0.1'),
         'port'    => (int) $get('DB_PORT', '3306'),
-        'name'    => $get('DB_NAME', 'laundry_fitrah'),
+        'name'    => $get('DB_NAME', 'db_laundry'),
         'user'    => $get('DB_USER', 'root'),
         'pass'    => $get('DB_PASS', ''),
         'charset' => 'utf8mb4',

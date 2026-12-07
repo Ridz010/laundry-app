@@ -1,5 +1,3 @@
-// Form order baru: tambah/hapus baris layanan dan tampilkan perkiraan subtotal.
-// Hanya untuk kenyamanan; harga resmi tetap dihitung ulang di server.
 (function () {
     'use strict';
 
@@ -12,7 +10,6 @@
     var rupiah = new Intl.NumberFormat('id-ID');
 
     function bulatkan(nilai) {
-        // Sama dengan OrderCucian::bulatkan(): ke bawah ke kelipatan terdekat.
         return Math.floor(Math.round(nilai * 100) / 100 / kelipatan) * kelipatan;
     }
 

@@ -5,7 +5,7 @@
 </div>
 
 <form method="get" action="<?= e(url('/pelanggan')) ?>" class="filter">
-    <input type="search" name="q" value="<?= e($cari) ?>" placeholder="Cari nama atau no HP" aria-label="Cari pelanggan">
+    <input type="search" name="q" value="<?= e($cari) ?>" placeholder="Cari nama, no HP, atau lokasi" aria-label="Cari pelanggan">
     <button type="submit" class="tombol tombol-garis">Cari</button>
 </form>
 
@@ -17,7 +17,7 @@
             <li>
                 <a href="<?= e(url('/pelanggan/show/' . $p->getId())) ?>">
                     <span><?= e($p->getNama()) ?></span>
-                    <span class="kecil"><?= e($p->getNoHp() ?? 'tanpa no HP') ?></span>
+                    <span class="kecil"><?= e($p->getNoHp() ?? 'tanpa no HP') ?> · <?= e($p->getLokasi() ?? 'lokasi belum diisi') ?></span>
                 </a>
             </li>
         <?php endforeach; ?>

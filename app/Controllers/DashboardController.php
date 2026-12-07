@@ -9,7 +9,6 @@ use App\Laporan\LaporanHarian;
 use App\Models\OrderCucian;
 use DateTimeImmutable;
 
-/** Ringkasan harian untuk pemilik: pendapatan, order, cucian belum diambil, sisa tagihan. */
 final class DashboardController extends Controller
 {
     public function index(): void

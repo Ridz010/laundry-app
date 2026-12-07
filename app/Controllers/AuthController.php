@@ -9,11 +9,6 @@ use App\Exceptions\ValidationException;
 use App\Models\Pengguna;
 use App\Validation\Validator;
 
-/**
- * Login dan logout. Polymorphism: meng-override wajibLogin() menjadi false
- * agar halaman login bisa dibuka tanpa sesi.
- * Percobaan gagal dibatasi per sesi untuk memperlambat tebak-tebakan password.
- */
 final class AuthController extends Controller
 {
     private const MAKS_GAGAL = 5;

@@ -8,13 +8,9 @@ use App\Models\OrderCucian;
 use App\Models\Pembayaran;
 use DateTimeImmutable;
 
-/**
- * Laporan satu hari: order masuk, uang diterima, dan transaksi bernilai besar
- * (Laporan Query 1, total_harga di atas ambang). Juga dipakai Dashboard.
- */
 final class LaporanHarian implements Laporan
 {
-    /** @var list<OrderCucian> */
+
     private array $order;
     private float $uangDiterima;
 
@@ -84,7 +80,6 @@ final class LaporanHarian implements Laporan
         return $this->uangDiterima;
     }
 
-    /** @return list<OrderCucian> sudah terurut dari nilai terbesar */
     public function transaksiBesar(): array
     {
         return array_values(array_filter($this->order, fn (OrderCucian $o): bool => $o->getTotalHarga() > $this->ambangBesar));

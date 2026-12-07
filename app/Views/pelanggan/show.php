@@ -4,6 +4,7 @@
     <a class="tombol" href="<?= e(url('/order/create?pelanggan=' . $pelanggan->getId())) ?>">+ Order</a>
 </div>
 <p class="kecil">No HP: <?= e($pelanggan->getNoHp() ?? '-') ?></p>
+<p class="kecil">Lokasi: <?= e($pelanggan->getLokasi() ?? 'Belum diisi') ?></p>
 
 <div class="grid-angka">
     <div class="angka">

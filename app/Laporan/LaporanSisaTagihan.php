@@ -6,10 +6,9 @@ namespace App\Laporan;
 
 use App\Models\OrderCucian;
 
-/** Total tagihan, sudah dibayar, dan sisa per order (Laporan JOIN 2, LEFT JOIN pembayaran). */
 final class LaporanSisaTagihan implements Laporan
 {
-    /** @var list<OrderCucian> */
+
     private array $order;
 
     public function __construct(private readonly bool $hanyaBelumLunas)

@@ -2,11 +2,6 @@
 
 declare(strict_types=1);
 
-/*
- * Peta URL bersih -> Controller@method.
- * Semua perubahan data memakai POST (dilindungi token CSRF di front controller).
- */
-
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
 use App\Controllers\LaporanController;

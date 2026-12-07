@@ -35,7 +35,11 @@ $pelangganTerpilih = (int) ($old['id_pelanggan'] ?? $pilihPelanggan);
             <label>No HP <span class="kecil">(boleh kosong)</span>
                 <input type="tel" name="no_hp_baru" maxlength="20" value="<?= e($old['no_hp_baru'] ?? '') ?>">
             </label>
-            <?php foreach (['no_hp_baru', 'nama_pelanggan', 'no_hp'] as $f): ?>
+            <label>Lokasi / alamat <span class="kecil">(boleh kosong)</span>
+                <input type="text" name="lokasi_baru" maxlength="255" placeholder="Alamat, area, atau patokan"
+                       value="<?= e($old['lokasi_baru'] ?? '') ?>">
+            </label>
+            <?php foreach (['no_hp_baru', 'nama_pelanggan', 'no_hp', 'lokasi_baru', 'lokasi'] as $f): ?>
                 <?php if (isset($errors[$f])): ?><p class="error"><?= e($errors[$f]) ?></p><?php endif; ?>
             <?php endforeach; ?>
         </details>

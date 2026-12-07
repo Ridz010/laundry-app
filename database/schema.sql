@@ -1,12 +1,3 @@
--- =====================================================================
--- Fitrah Laundry Manager - Skema basis data
--- Sumber: Laporan Basis Data "Transaksi Cucian pada Laundry Fitrah Express"
---         (Bab IV 4.2-4.4). Struktur tabel dipertahankan persis; tambahan
---         untuk aplikasi hanya tabel `pengguna` (login).
--- Jalankan: mysql -u root -p < database/schema.sql
--- PERINGATAN: skrip ini MENGHAPUS tabel lama (DROP TABLE) agar bisa diulang.
--- =====================================================================
-
 CREATE DATABASE IF NOT EXISTS db_laundry
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
@@ -26,6 +17,7 @@ CREATE TABLE pelanggan (
   id_pelanggan   INT          NOT NULL AUTO_INCREMENT,
   nama_pelanggan VARCHAR(100) NOT NULL,
   no_hp          VARCHAR(20)  NULL,
+  lokasi         VARCHAR(255) NULL,
   PRIMARY KEY (id_pelanggan),
   CONSTRAINT uq_pelanggan_no_hp UNIQUE (no_hp)
 ) ENGINE = InnoDB;
@@ -90,12 +82,10 @@ CREATE TABLE pembayaran (
   CONSTRAINT chk_pembayaran_jumlah CHECK (jumlah_bayar > 0)
 ) ENGINE = InnoDB;
 
--- Laporan 4.4: waktu pengambilan tidak boleh lebih awal dari tanggal masuk.
 ALTER TABLE order_cucian
   ADD CONSTRAINT chk_order_waktu_ambil
   CHECK (waktu_ambil IS NULL OR waktu_ambil >= tanggal_masuk);
 
--- Tabel pendukung aplikasi (di luar laporan): akun login.
 CREATE TABLE pengguna (
   id_pengguna   INT          NOT NULL AUTO_INCREMENT,
   username      VARCHAR(50)  NOT NULL,

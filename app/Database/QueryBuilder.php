@@ -6,28 +6,6 @@ namespace App\Database;
 
 use App\Exceptions\DatabaseException;
 
-/**
- * Query builder dengan method chaining (Tahap G), bekerja di atas DatabaseInterface.
- *
- * Aturan keamanan:
- *  1. NILAI selalu lewat parameter binding bernama (:p0, :p1, ...), tidak pernah
- *     disisipkan ke string SQL.
- *  2. NAMA tabel/kolom/alias divalidasi dengan regex whitelist sebelum dipakai.
- *  3. selectRaw() hanya untuk ekspresi agregat yang ditulis di kode (bukan input
- *     pengguna) dan tetap dibatasi karakter yang diizinkan.
- *  4. update()/delete() tanpa where() ditolak agar tidak mengubah seluruh tabel.
- * Catatan: kondisi digabung berurutan tanpa tanda kurung, jadi jangan mencampur
- * orWhere() dengan where() lain (AND lebih kuat daripada OR di SQL).
- * Setiap pelanggaran melempar DatabaseException.
- *
- * Contoh:
- *   $qb->table('order_cucian', 'o')
- *      ->select('o.id_order', 'p.nama_pelanggan')
- *      ->join('pelanggan p', 'p.id_pelanggan', '=', 'o.id_pelanggan')
- *      ->where('o.total_harga', '>', 30000)
- *      ->orderBy('o.total_harga', 'DESC')
- *      ->get();
- */
 final class QueryBuilder
 {
     private const POLA_IDENTIFIER = '/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/';
@@ -38,20 +16,20 @@ final class QueryBuilder
     private const OPERATOR_JOIN = ['=', '<>', '<', '<=', '>', '>='];
 
     private string $tabel = '';
-    /** @var list<string> */
+
     private array $kolom = [];
-    /** @var list<string> */
+
     private array $joins = [];
-    /** @var list<array{0: string, 1: string}> pasangan [AND|OR, potongan SQL] */
+
     private array $wheres = [];
-    /** @var list<string> */
+
     private array $groups = [];
-    /** @var list<string> */
+
     private array $orders = [];
     private ?int $batas = null;
     private ?int $mulai = null;
     private bool $kunciBaris = false;
-    /** @var array<string, mixed> */
+
     private array $bindings = [];
     private int $penghitung = 0;
 
@@ -76,7 +54,6 @@ final class QueryBuilder
         return $this;
     }
 
-    /** Ekspresi agregat dari kode, mis. 'COALESCE(SUM(b.jumlah_bayar), 0) AS total_dibayar'. */
     public function selectRaw(string $ekspresi): self
     {
         if (!preg_match(self::POLA_RAW, $ekspresi) || str_contains($ekspresi, '--')) {
@@ -138,7 +115,6 @@ final class QueryBuilder
         return $this;
     }
 
-    /** SELECT ... FOR UPDATE: mengunci baris sampai transaksi selesai. */
     public function lockForUpdate(): self
     {
         $this->kunciBaris = true;
@@ -146,13 +122,11 @@ final class QueryBuilder
         return $this;
     }
 
-    /** @return list<array<string, mixed>> */
     public function get(): array
     {
         return $this->db->query($this->toSql(), $this->bindings);
     }
 
-    /** @return array<string, mixed>|null */
     public function first(): ?array
     {
         $this->batas = 1;
@@ -175,10 +149,6 @@ final class QueryBuilder
         return (float) ($this->db->query($sql, $this->bindings)[0]['agregat'] ?? 0);
     }
 
-    /**
-     * @param array<string, mixed> $data kolom => nilai
-     * @return int id baris baru (AUTO_INCREMENT), 0 bila tabel tanpa auto increment
-     */
     public function insert(array $data): int
     {
         if ($data === []) {
@@ -196,7 +166,6 @@ final class QueryBuilder
         return $this->db->lastInsertId();
     }
 
-    /** @param array<string, mixed> $data */
     public function update(array $data): int
     {
         if ($data === [] || $this->wheres === []) {
@@ -219,7 +188,6 @@ final class QueryBuilder
         return $this->db->execute('DELETE FROM ' . $this->tabel . $this->sqlWhere(), $this->bindings);
     }
 
-    /** SQL SELECT hasil susunan builder (dipakai get() dan pengujian). */
     public function toSql(): string
     {
         if ($this->tabel === '') {
@@ -245,7 +213,6 @@ final class QueryBuilder
         return $sql;
     }
 
-    /** @return array<string, mixed> */
     public function getBindings(): array
     {
         return $this->bindings;
@@ -313,7 +280,6 @@ final class QueryBuilder
         return ' WHERE ' . $sql;
     }
 
-    /** Menyimpan nilai sebagai binding dan mengembalikan placeholder-nya. */
     private function ikat(mixed $nilai): string
     {
         $nama = 'p' . $this->penghitung++;

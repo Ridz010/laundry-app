@@ -7,12 +7,6 @@ namespace App\Exceptions;
 use RuntimeException;
 use Throwable;
 
-/**
- * Akar hierarki exception aplikasi (Tahap D).
- * Membedakan pesan teknis (getMessage, untuk log) dari pesan yang aman
- * ditampilkan ke pengguna (pesanPengguna).
- * Inheritance: DatabaseException, ValidationException, NotFoundException mewarisi kelas ini.
- */
 class AppException extends RuntimeException
 {
     public function __construct(

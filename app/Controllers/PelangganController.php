@@ -11,7 +11,6 @@ use App\Models\OrderCucian;
 use App\Models\Pelanggan;
 use App\Validation\Validator;
 
-/** CRUD pelanggan + pencarian + riwayat order. */
 final class PelangganController extends Controller
 {
     public function index(): void
@@ -34,7 +33,7 @@ final class PelangganController extends Controller
         $input = $this->request->semuaInput();
         try {
             $data = Validator::make($input, Pelanggan::rules())->validasi();
-            $pelanggan = Pelanggan::buat($data['nama_pelanggan'], $data['no_hp']);
+            $pelanggan = Pelanggan::buat($data['nama_pelanggan'], $data['no_hp'], $data['lokasi']);
             $pelanggan->simpan();
         } catch (ValidationException $e) {
             $this->kembaliDenganError('/pelanggan/create', $e, $input);
@@ -71,6 +70,7 @@ final class PelangganController extends Controller
             $data = Validator::make($input, Pelanggan::rules())->validasi();
             $pelanggan->setNama($data['nama_pelanggan']);
             $pelanggan->setNoHp($data['no_hp']);
+            $pelanggan->setLokasi($data['lokasi']);
             $pelanggan->simpan();
         } catch (ValidationException $e) {
             $this->kembaliDenganError('/pelanggan/edit/' . $id, $e, $input);

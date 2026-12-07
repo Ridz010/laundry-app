@@ -6,7 +6,6 @@ namespace Tests;
 
 use RuntimeException;
 
-/** Assert gagal. */
 final class GagalUji extends RuntimeException
 {
 }

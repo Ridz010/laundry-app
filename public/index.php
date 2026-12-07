@@ -2,12 +2,6 @@
 
 declare(strict_types=1);
 
-/*
- * Front controller: satu-satunya pintu masuk aplikasi.
- * Tahap D: semua exception ditangkap di SATU titik ini. Pengguna hanya melihat
- * pesan ramah; detail teknis dicatat ke storage/logs/app.log.
- */
-
 use App\Core\Autoloader;
 use App\Core\Csrf;
 use App\Core\Logger;
@@ -21,7 +15,6 @@ use App\Database\ConnectionFactory;
 use App\Exceptions\AppException;
 use App\Exceptions\DatabaseException;
 
-// Server bawaan PHP (php -S): biarkan file statis (CSS/JS) dilayani langsung.
 if (PHP_SAPI === 'cli-server' && is_file(__DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH))) {
     return false;
 }

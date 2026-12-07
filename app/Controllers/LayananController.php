@@ -10,10 +10,6 @@ use App\Exceptions\ValidationException;
 use App\Models\Layanan;
 use App\Validation\Validator;
 
-/**
- * CRUD layanan dan tarif (perubahan hanya oleh pemilik).
- * Mengubah tarif aman untuk order lama karena harga sudah disalin ke detail_order.
- */
 final class LayananController extends Controller
 {
     public function index(): void

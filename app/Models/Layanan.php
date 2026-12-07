@@ -9,12 +9,6 @@ use App\Exceptions\DatabaseException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 
-/**
- * Jenis layanan dan tarifnya (mis. Cuci Lipat - Reguler - kg - 8000).
- * Encapsulation: tarif hanya bisa diubah lewat setTarif() yang menolak nilai negatif.
- * Mengubah tarif tidak memengaruhi order lama karena harga disalin ke
- * detail_order.harga_satuan saat transaksi (lihat DetailOrder::dariLayanan).
- */
 final class Layanan extends Model
 {
     private ?int $id;
@@ -72,7 +66,6 @@ final class Layanan extends Model
         return $this->tarif;
     }
 
-    /** Nama lengkap untuk tampilan, mis. "Cuci Lipat (Express)". */
     public function getLabel(): string
     {
         return $this->varian === null ? $this->nama : "{$this->nama} ({$this->varian})";
@@ -113,11 +106,6 @@ final class Layanan extends Model
         $this->tarif = round($tarif, 2);
     }
 
-    // ------------------------------------------------------------------
-    // Akses data
-    // ------------------------------------------------------------------
-
-    /** @param array<string, mixed> $baris */
     public static function dariBaris(array $baris): self
     {
         return new self(
@@ -129,7 +117,6 @@ final class Layanan extends Model
         );
     }
 
-    /** @return list<self> */
     public static function semua(): array
     {
         $baris = self::query()->orderBy('nama_layanan')->orderBy('tarif')->get();
@@ -164,16 +151,11 @@ final class Layanan extends Model
         }
     }
 
-    /** Ditolak MySQL (RESTRICT) bila layanan sudah pernah dipakai di detail_order. */
     public function hapus(): void
     {
         self::query()->where('id_layanan', '=', (int) $this->id)->delete();
     }
 
-    /**
-     * UNIQUE(nama_layanan, varian) di MySQL tidak mencegah duplikat bila varian NULL,
-     * jadi aturan ini juga diperiksa di aplikasi.
-     */
     private function pastikanTidakGanda(): void
     {
         $q = self::query()->where('nama_layanan', '=', $this->nama);

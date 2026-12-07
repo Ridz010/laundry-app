@@ -7,10 +7,9 @@ namespace App\Laporan;
 use App\Models\OrderCucian;
 use DateTimeImmutable;
 
-/** Rincian nota per baris layanan dalam rentang tanggal (Laporan JOIN 1, 4 tabel). */
 final class LaporanRincianNota implements Laporan
 {
-    /** @var list<array<string, mixed>> */
+
     private array $baris;
 
     public function __construct(private readonly DateTimeImmutable $dari, private readonly DateTimeImmutable $sampai)

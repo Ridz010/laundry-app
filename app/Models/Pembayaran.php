@@ -8,19 +8,13 @@ use App\Core\Model;
 use App\Exceptions\ValidationException;
 use DateTimeImmutable;
 
-/**
- * Satu kali pembayaran untuk sebuah order (mendukung DP dan pelunasan).
- * Encapsulation: jumlah_bayar wajib > 0 dan metode harus salah satu konstanta METODE_*.
- * Pencatatan resmi dilakukan lewat OrderCucian::terimaPembayaran() agar
- * pengecekan sisa tagihan dan status pembayaran berjalan dalam satu transaksi.
- */
 final class Pembayaran extends Model
 {
     public const METODE_TUNAI = 'Tunai';
     public const METODE_QRIS = 'QRIS';
     public const METODE_TRANSFER = 'Transfer';
     public const METODE_EWALLET = 'E-Wallet';
-    /** Tunai dan QRIS adalah metode utama toko, sehingga ditampilkan lebih dulu. */
+
     public const DAFTAR_METODE = [self::METODE_TUNAI, self::METODE_QRIS, self::METODE_TRANSFER, self::METODE_EWALLET];
 
     private ?int $id;
@@ -93,10 +87,6 @@ final class Pembayaran extends Model
         $this->jumlahBayar = $jumlah;
     }
 
-    // ------------------------------------------------------------------
-    // Akses data
-    // ------------------------------------------------------------------
-
     public function simpan(): void
     {
         $this->id = self::query()->insert([
@@ -107,7 +97,6 @@ final class Pembayaran extends Model
         ]);
     }
 
-    /** @return list<self> */
     public static function untukOrder(int $idOrder): array
     {
         $baris = self::query()->where('id_order', '=', $idOrder)->orderBy('waktu_pembayaran')->get();
@@ -126,7 +115,6 @@ final class Pembayaran extends Model
         return self::query()->where('id_order', '=', $idOrder)->sum('jumlah_bayar');
     }
 
-    /** Uang diterima pada rentang [dari, sampai). */
     public static function totalAntara(DateTimeImmutable $dari, DateTimeImmutable $sampai): float
     {
         return self::query()
@@ -140,11 +128,6 @@ final class Pembayaran extends Model
         return self::query()->sum('jumlah_bayar');
     }
 
-    /**
-     * Rekap uang diterima per bulan berdasarkan waktu_pembayaran.
-     *
-     * @return array<int, array{jumlah_transaksi: int, uang_diterima: float}> kunci = bulan 1..12
-     */
     public static function rekapBulanan(int $tahun): array
     {
         $baris = self::query()

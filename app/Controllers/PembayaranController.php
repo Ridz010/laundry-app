@@ -10,7 +10,6 @@ use App\Models\OrderCucian;
 use App\Models\Pembayaran;
 use App\Validation\Validator;
 
-/** Mencatat pembayaran bertahap untuk sebuah order. */
 final class PembayaranController extends Controller
 {
     public function store(int $idOrder): void

@@ -1,23 +1,12 @@
--- =====================================================================
--- Fitrah Laundry Manager - Data awal
--- Jalankan SETELAH schema.sql: mysql -u root -p laundry_fitrah < database/seed.sql
--- =====================================================================
-
 USE db_laundry;
 
--- Pelanggan dari catatan buku 16 Oktober 2026 (Laporan 4.5). no_hp kosong.
+INSERT INTO pengguna (username, password_hash, peran) VALUES
+  ('samsudin', 'fitrah123', 'pemilik');
+
 INSERT INTO pelanggan (id_pelanggan, nama_pelanggan) VALUES
   (1, 'Alif'), (2, 'Nabila'), (3, 'Putri'), (4, 'Depi'), (5, 'Nanda'),
   (6, 'Cinta'), (7, 'Wildan'), (8, 'Gilang'), (9, 'Fikri');
 
--- ---------------------------------------------------------------------
--- Layanan dan tarif dari papan harga toko (Laporan Lampiran C).
--- TARIF HARUS DIVERIFIKASI KE PEMILIK (Pak Samsudin) sebelum dipakai:
--- sebagian angka dibaca dari foto papan yang ditulis tangan.
---
--- id 1 dan 2 sama persis dengan seed laporan, karena detail_order merujuknya:
---   'Reguler' = selesai 1 hari, 'Express' = selesai 6 jam.
--- ---------------------------------------------------------------------
 INSERT INTO layanan (id_layanan, nama_layanan, varian, satuan, tarif) VALUES
   (1,  'Cuci Lipat',   'Reguler',         'kg',  8000),
   (2,  'Cuci Lipat',   'Express',         'kg',  12000),
@@ -47,7 +36,6 @@ INSERT INTO layanan (id_layanan, nama_layanan, varian, satuan, tarif) VALUES
   (26, 'Jas',          NULL,              'pcs', 7000),
   (27, 'Bed Cover',    NULL,              'pcs', 25000);
 
--- Sembilan order 16 Oktober 2026 (Laporan 4.5). Total seluruhnya Rp282.000.
 INSERT INTO order_cucian (id_order, id_pelanggan, tanggal_masuk, estimasi_selesai, total_harga) VALUES
   (1, 1, '2026-10-16', '2026-10-17 09:00:00', 20000),
   (2, 2, '2026-10-16', '2026-10-17 09:00:00', 48000),
@@ -59,8 +47,6 @@ INSERT INTO order_cucian (id_order, id_pelanggan, tanggal_masuk, estimasi_selesa
   (8, 8, '2026-10-16', '2026-10-17 09:00:00', 32000),
   (9, 9, '2026-10-16', '2026-10-17 09:00:00', 28000);
 
--- subtotal = jumlah x harga_satuan, dibulatkan ke bawah ke kelipatan Rp1.000
--- (contoh: 3,7 kg x 12.000 = 44.400 -> 44.000).
 INSERT INTO detail_order (id_order, id_layanan, jumlah, harga_satuan, subtotal) VALUES
   (1, 1, 2.5, 8000,  20000),
   (2, 1, 6,   8000,  48000),
@@ -72,7 +58,6 @@ INSERT INTO detail_order (id_order, id_layanan, jumlah, harga_satuan, subtotal) 
   (8, 1, 4,   8000,  32000),
   (9, 1, 3.5, 8000,  28000);
 
--- Skenario pembayaran laporan 5.2: Putri melunasi order 3 secara tunai dan mengambil cucian.
 INSERT INTO pembayaran (id_pembayaran, id_order, metode_pembayaran, jumlah_bayar, waktu_pembayaran) VALUES
   (1, 3, 'Tunai', 44000, '2026-10-16 15:30:00');
 
@@ -80,8 +65,3 @@ UPDATE order_cucian
    SET status_cucian = 'Diambil', status_pembayaran = 'Lunas',
        waktu_ambil = '2026-10-16 15:30:00'
  WHERE id_order = 3;
-
--- Akun pemilik. Password awal: fitrah123  (WAJIB diganti setelah login pertama,
--- lihat README). Hash dibuat dengan password_hash('fitrah123', PASSWORD_DEFAULT).
-INSERT INTO pengguna (username, password_hash, peran) VALUES
-  ('samsudin', '$2y$10$e9cYMDVZj4BWsvQgETsJAesip3Zoa8xrsNvxamMvwaPOsttnsapRO', 'pemilik');

@@ -17,11 +17,6 @@ use App\Models\Pembayaran;
 use App\Validation\Validator;
 use DateTimeImmutable;
 
-/**
- * Order cucian: daftar, buat baru (pelanggan lama/baru + beberapa layanan),
- * detail, ubah status cucian, dan nota cetak.
- * Alur simpan: Validator -> objek domain (invariant) -> Model::transaksi -> QueryBuilder.
- */
 final class OrderController extends Controller
 {
     public function index(): void
@@ -56,6 +51,7 @@ final class OrderController extends Controller
             $data = Validator::make($input, OrderCucian::rules() + [
                 'nama_pelanggan_baru' => 'nullable|max:' . Pelanggan::PANJANG_NAMA_MAKS,
                 'no_hp_baru'          => 'nullable|phone|max:20',
+                'lokasi_baru'         => 'nullable|max:' . Pelanggan::PANJANG_LOKASI_MAKS,
             ])->validasi();
             $barisLayanan = $this->validasiBarisLayanan($input);
 
@@ -129,13 +125,6 @@ final class OrderController extends Controller
         ], 'layouts/cetak');
     }
 
-    /**
-     * Membaca pasangan layanan[] + jumlah[] dari form. Baris kosong diabaikan,
-     * setiap baris divalidasi dengan DetailOrder::rules().
-     *
-     * @param array<string, mixed> $input
-     * @return list<array{0: int, 1: float}>
-     */
     private function validasiBarisLayanan(array $input): array
     {
         $idLayanan = is_array($input['layanan'] ?? null) ? $input['layanan'] : [];
@@ -162,15 +151,10 @@ final class OrderController extends Controller
         return $hasil;
     }
 
-    /**
-     * Pelanggan baru (bila nama diisi) dibuat di dalam transaksi yang sama dengan order.
-     *
-     * @param array<string, mixed> $data
-     */
     private function tentukanPelanggan(array $data): int
     {
         if ($data['nama_pelanggan_baru'] !== null) {
-            $baru = Pelanggan::buat($data['nama_pelanggan_baru'], $data['no_hp_baru']);
+            $baru = Pelanggan::buat($data['nama_pelanggan_baru'], $data['no_hp_baru'], $data['lokasi_baru']);
             $baru->simpan();
 
             return (int) $baru->getId();

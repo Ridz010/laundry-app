@@ -8,18 +8,10 @@ use App\Exceptions\DatabaseException;
 use mysqli;
 use mysqli_sql_exception;
 
-/**
- * Implementasi DatabaseInterface dengan ekstensi MySQLi berorientasi objek (Tahap E).
- * - mysqli_report(ERROR | STRICT) mengubah error MySQL menjadi mysqli_sql_exception,
- *   yang kemudian dibungkus menjadi DatabaseException.
- * - Prepared statement + bind_param, hasil dibaca lewat get_result() dan fetch_assoc().
- * Polymorphism: dapat dipakai di mana pun DatabaseInterface diminta.
- */
 final class MysqliConnection implements DatabaseInterface
 {
     private ?mysqli $mysqli = null;
 
-    /** @param array{host: string, port: int, name: string, user: string, pass: string, charset: string} $config */
     public function __construct(private readonly array $config)
     {
     }
@@ -82,14 +74,6 @@ final class MysqliConnection implements DatabaseInterface
         $this->bungkus(fn () => $this->koneksi()->rollback());
     }
 
-    /**
-     * MySQLi hanya mengenal placeholder posisional "?". Method ini mengubah
-     * placeholder bernama (:p0) menjadi "?" sambil menyusun nilai sesuai urutan
-     * kemunculannya. Teks di dalam tanda kutip tunggal tidak disentuh.
-     *
-     * @param array<int|string, mixed> $params
-     * @return array{0: string, 1: list<mixed>}
-     */
     public static function keParameterPosisional(string $sql, array $params): array
     {
         if (array_is_list($params)) {
@@ -117,7 +101,6 @@ final class MysqliConnection implements DatabaseInterface
         return [$sqlBaru, $urut];
     }
 
-    /** @param array<int|string, mixed> $params */
     private function jalankan(string $sql, array $params, callable $ambilHasil): mixed
     {
         [$sql, $nilai] = self::keParameterPosisional($sql, $params);
@@ -139,7 +122,6 @@ final class MysqliConnection implements DatabaseInterface
         }
     }
 
-    /** Menentukan string tipe bind_param: i (integer), d (double), s (string). */
     private function tipeBind(array $nilai): string
     {
         $tipe = '';

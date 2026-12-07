@@ -21,16 +21,10 @@ use App\Models\OrderCucian;
 use DateTimeImmutable;
 use Tests\Support\BasisDataUji;
 
-/**
- * Tahap H: alur lengkap Controller -> Validator -> Model -> QueryBuilder -> PDO.
- * Controller dijalankan dengan Request buatan (tanpa web server) dan semua
- * perubahan di-rollback di akhir.
- */
 final class IntegrationTest extends TestCase
 {
     private Session $session;
 
-    /** @param array<string, mixed> $config */
     public function __construct(private readonly array $config)
     {
         $this->session = new Session();
@@ -41,10 +35,11 @@ final class IntegrationTest extends TestCase
         $db = BasisDataUji::koneksi($this->config['db'], 'pdo');
 
         BasisDataUji::dalamRollback($db, function (): void {
-            // 1. Order baru untuk pelanggan baru, dua layanan.
+
             $c = $this->controller(OrderController::class, 'POST', [], [
                 'nama_pelanggan_baru' => 'Uji Integrasi',
                 'no_hp_baru'          => '',
+                'lokasi_baru'         => 'Alamat Uji Order',
                 'estimasi_selesai'    => (new DateTimeImmutable('tomorrow 09:00'))->format('Y-m-d\TH:i'),
                 'layanan'             => ['2', '14', ''],
                 'jumlah'              => ['3,7', '1', ''],
@@ -58,30 +53,26 @@ final class IntegrationTest extends TestCase
             $order = OrderCucian::temukan($id);
             $this->assertSame(56000.0, $order->getTotalHarga(), '44.000 (3,7 kg Express) + 12.000 (Selimut Kecil)');
             $this->assertSame(2, count($order->getDetail()));
+            $this->assertSame('Alamat Uji Order', \App\Models\Pelanggan::cari('Alamat Uji Order')[0]->getLokasi());
             $this->session->ambilFlash('sukses');
 
-            // 2. DP Rp20.000 lewat QRIS.
             $this->bayar($id, 'QRIS', '20000');
             $this->assertSame('DP', OrderCucian::temukan($id)->getStatusPembayaran());
 
-            // 3. Nominal melebihi sisa (Rp36.000) ditolak.
             $this->bayar($id, 'Tunai', '50000');
             $this->assertTrue(isset($this->session->ambilFlash('errors')['jumlah_bayar']), 'Harus ada error jumlah_bayar');
             $this->assertSame(20000.0, OrderCucian::temukan($id)->getTotalDibayar());
 
-            // 4. Pelunasan.
             $this->bayar($id, 'Tunai', '36000');
             $order = OrderCucian::temukan($id);
             $this->assertSame('Lunas', $order->getStatusPembayaran());
             $this->assertSame(0.0, $order->getSisaTagihan());
 
-            // 5. Status langsung ke Diambil mengisi waktu_ambil.
             $this->controller(OrderController::class, 'POST', [], ['status_cucian' => 'Diambil'])->jalankan('status', [$id]);
             $order = OrderCucian::temukan($id);
             $this->assertSame('Diambil', $order->getStatusCucian());
             $this->assertTrue($order->getWaktuAmbil() !== null);
 
-            // 6. Halaman detail ter-render tanpa error.
             $html = $this->tangkap(fn () => $this->controller(OrderController::class, 'GET')->jalankan('show', [$id]));
             $this->assertTrue(str_contains($html, 'Uji Integrasi') && str_contains($html, 'Rp56.000'));
         });
@@ -114,7 +105,7 @@ final class IntegrationTest extends TestCase
     public function testLaporanDipanggilLewatSatuInterface(): void
     {
         BasisDataUji::dalamRollback(BasisDataUji::koneksi($this->config['db'], 'pdo'), function (): void {
-            /** @var list<Laporan> $daftar */
+
             $daftar = [
                 new LaporanBulanan(2026),
                 new LaporanHarian(new DateTimeImmutable('2026-10-16'), 30000),
@@ -125,7 +116,7 @@ final class IntegrationTest extends TestCase
             }
             $this->assertSame('Rp282.000', $daftar[0]->ringkasan()['Total nilai order']);
             $this->assertSame('Rp44.000', $daftar[0]->ringkasan()['Total uang diterima']);
-            // Laporan Query 1: lima transaksi di atas Rp30.000, terbesar Nabila Rp48.000
+
             $besar = $daftar[1]->transaksiBesar();
             $this->assertSame(5, count($besar));
             $this->assertSame('Nabila', $besar[0]->getNamaPelanggan());
@@ -144,11 +135,6 @@ final class IntegrationTest extends TestCase
             ->jalankan('store', [$idOrder]);
     }
 
-    /**
-     * @param class-string<Controller> $kelas
-     * @param array<string, mixed> $get
-     * @param array<string, mixed> $post
-     */
     private function controller(string $kelas, string $method, array $get = [], array $post = []): Controller
     {
         $this->session->start();
