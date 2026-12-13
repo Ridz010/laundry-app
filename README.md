@@ -30,7 +30,10 @@ Aplikasi ini membantu pemilik dan kasir mencatat pelanggan, tarif layanan, order
 | Login | Masuk sebagai pemilik atau kasir. |
 | Dashboard | Melihat ringkasan transaksi berdasarkan tanggal dan transaksi bernilai besar. |
 | Pelanggan | Tambah, cari, lihat, ubah, dan hapus pelanggan sesuai hak akses. |
-| Lokasi pelanggan | Menyimpan alamat, area, atau patokan opsional sebagai persiapan antar jemput. |
+| Lokasi pelanggan | Menyimpan alamat, area, atau patokan opsional. Dipakai sebagai alamat bawaan antar jemput. |
+| Antar jemput | Permintaan jemput dari website atau petugas, konfirmasi, penugasan kurir, berangkat, selesai, atau batal dengan alasan. |
+| Landing page | Halaman publik berisi layanan, tarif, cara kerja, dan tombol ke form pengajuan antar jemput. |
+| Pengguna | Pemilik menambah kasir, mengubah peran, me-reset password, dan menonaktifkan akun. |
 | Layanan | Mengelola jenis layanan, varian, satuan, dan tarif. |
 | Order | Membuat order untuk pelanggan lama atau baru dengan satu atau lebih layanan. |
 | Pembayaran | Mencatat DP atau pelunasan melalui Tunai, Transfer, QRIS, atau E-Wallet. |
@@ -40,13 +43,20 @@ Aplikasi ini membantu pemilik dan kasir mencatat pelanggan, tarif layanan, order
 
 ### Hak akses
 
+Aplikasi punya dua peran. **Kasir** menjalankan operasional harian. **Pemilik** bisa melakukan semua yang dikerjakan kasir, ditambah hal yang menyangkut aturan usaha dan akun.
+
 | Aktivitas | Pemilik | Kasir |
 | --- | --- | --- |
 | Dashboard, order, pembayaran, nota, laporan | Ya | Ya |
+| Konfirmasi, jadwalkan, berangkatkan, selesaikan, batalkan antar jemput | Ya | Ya |
 | Tambah, lihat, cari, ubah pelanggan | Ya | Ya |
+| Lihat layanan dan tarif | Ya | Ya |
+| Ganti password sendiri (klik nama akun di kanan atas) | Ya | Ya |
 | Hapus pelanggan tanpa riwayat order | Ya | Tidak |
-| Lihat layanan | Ya | Ya |
-| Tambah, ubah, hapus layanan | Ya | Tidak |
+| Tambah, ubah, hapus layanan dan tarif | Ya | Tidak |
+| Tambah kasir, ubah peran, reset password, nonaktifkan akun (menu **Pengguna**) | Ya | Tidak |
+
+Hak khusus pemilik didefinisikan di satu tempat, `Pengguna::HAK_AKSES`. Controller memeriksanya lewat `wajibHak()` atau `hakHalaman()`, dan view lewat helper `boleh()`, sehingga menu dan tombol yang tidak boleh dipakai kasir juga tidak tampil. Kasir yang membuka URL khusus pemilik secara langsung mendapat halaman 403.
 
 ## 2. Teknologi dan persyaratan
 
@@ -155,7 +165,7 @@ Cara paling sederhana (tidak memerlukan konfigurasi virtual host Apache):
 php -S localhost:8000 -t public public/index.php
 ```
 
-Buka `http://localhost:8000` di browser. Jangan tutup terminal selama server digunakan. Tekan Ctrl+C untuk menghentikan server. Server bawaan PHP hanya untuk pengembangan lokal.
+Buka `http://localhost:8000` di browser. Halaman pertama adalah landing page untuk pelanggan; petugas masuk lewat tombol **Masuk** atau langsung ke `/login`. Jangan tutup terminal selama server digunakan. Tekan Ctrl+C untuk menghentikan server. Server bawaan PHP hanya untuk pengembangan lokal.
 
 Alternatif dengan Apache:
 
@@ -173,25 +183,42 @@ Seed adalah data awal untuk latihan. Semua data awal, termasuk akun pengguna, be
 | Username | Password | Peran |
 | --- | --- | --- |
 | `samsudin` | `fitrah123` | `pemilik` |
+| `kasir01` | `kasir123` | `kasir` |
 
-Akun langsung tersedia setelah mengimpor `seed.sql`. Bagian SQL untuk akun latihan adalah:
+Kedua akun langsung tersedia setelah mengimpor `seed.sql`. Bagian SQL untuk akun latihan adalah:
 
 ```sql
 INSERT INTO pengguna (username, password_hash, peran) VALUES
-  ('samsudin', 'fitrah123', 'pemilik');
+  ('samsudin', 'fitrah123', 'pemilik'),
+  ('kasir01', 'kasir123', 'kasir');
 ```
 
 ### Bagaimana password bekerja?
 
-Password demo ditulis sebagai teks biasa pada seed SQL dan untuk sementara disimpan apa adanya di database. Ketika login pertama dengan password yang benar, aplikasi menggantinya dengan hasil `password_hash()`. Login berikutnya memakai `password_verify()` seperti akun lain. Mekanisme transisi ini hanya berlaku pada akun demo `samsudin` dengan peran `pemilik` dan password seed `fitrah123`. Password yang salah tidak mengubah database.
+Password seed ditulis sebagai teks biasa dan untuk sementara disimpan apa adanya di database. Ketika akun login pertama kali dengan password yang benar, aplikasi langsung menggantinya dengan hasil `password_hash()`. Login berikutnya memakai `password_verify()` seperti akun lain. Mekanisme ini berlaku untuk semua akun yang kolom `password_hash`-nya masih berisi teks biasa, jadi akun seed baru cukup ditulis polos di `seed.sql`. Aplikasi mengenali hash lewat `password_get_info()`: nilai yang sudah berupa hash tidak pernah dibandingkan sebagai teks biasa, sehingga hash yang bocor tidak bisa dipakai sebagai password. Password yang salah tidak mengubah database.
 
-Hash adalah hasil pengolahan satu arah, seperti sidik jari password, bukan enkripsi yang bisa dibalik. Akun baru dan penggantian password melalui `buat_pengguna.php` langsung menggunakan hash.
+Hash adalah hasil pengolahan satu arah, seperti sidik jari password, bukan enkripsi yang bisa dibalik. Akun baru dan penggantian password, baik lewat menu **Pengguna**, halaman ganti password, maupun `buat_pengguna.php`, langsung menggunakan hash.
 
 Seed ini hanya untuk latihan lokal. Sebelum aplikasi digunakan di server publik, jangan impor akun demo; buat akun dengan password unik menggunakan perintah di bawah. Jika akun demo terlanjur diimpor, ganti password sebelum membuka akses aplikasi. Git push tidak otomatis membuat hash atau mengganti password.
 
-### Buat akun kasir atau ganti password
+### Menambah kasir
 
-Jalankan dari terminal proyek:
+Cara utama adalah lewat aplikasi:
+
+1. Masuk sebagai pemilik, buka menu **Pengguna**, klik **+ Tambah Kasir**.
+2. Isi username, pilih peran (bawaannya kasir), isi password awal dua kali, lalu simpan.
+3. Berikan username dan password awal kepada kasir. Kasir sebaiknya langsung menggantinya lewat nama akun di kanan atas > **Ganti Password**.
+
+Dari menu yang sama, pemilik bisa:
+
+- **Ubah**: mengganti peran atau me-reset password kasir yang lupa password.
+- **Nonaktifkan**: menutup akses kasir yang sudah berhenti. Akun tidak dihapus, jadi bisa diaktifkan lagi. Sesi yang sedang login langsung berakhir pada permintaan berikutnya.
+
+Ada dua pengaman: pemilik tidak bisa menonaktifkan atau mengubah peran akunnya sendiri, dan pemilik aktif terakhir tidak bisa diturunkan atau dinonaktifkan. Dengan begitu, aplikasi tidak pernah kehilangan pemilik.
+
+### Lewat terminal
+
+Untuk instalasi awal, atau jika semua akun pemilik terkunci, jalankan dari terminal proyek:
 
 ```bash
 php database/buat_pengguna.php kasir01 ContohPasswordKasir123 kasir
@@ -204,7 +231,7 @@ Ganti contoh password dengan password Anda sendiri. Perintah membuat akun jika b
 
 ### 5.1 Dashboard
 
-Setelah login, Anda masuk ke dashboard. Data awal mencakup 9 pelanggan, 27 layanan, 9 order pada **16 Oktober 2026**, dengan nilai order Rp282.000 dan satu pembayaran Rp44.000. Pilih tanggal 16 Oktober 2026 untuk melihat data tersebut. Data lokasi dan nomor HP seed tidak diketahui sehingga tidak diisi. Tarif awal perlu diverifikasi kembali dengan pemilik sebelum penggunaan nyata.
+Setelah login, Anda masuk ke dashboard (`/dashboard`). Data awal mencakup 9 pelanggan, 27 layanan, 9 order pada **16 Oktober 2026**, dengan nilai order Rp282.000 dan satu pembayaran Rp44.000. Pilih tanggal 16 Oktober 2026 untuk melihat data tersebut. Setiap pelanggan seed sudah punya nomor HP dan lokasi fiktif di sekitar Km 15, dan ada lima contoh antar jemput yang mewakili tiap status (Menunggu, Dijadwalkan, Selesai, Batal). Tarif awal perlu diverifikasi kembali dengan pemilik sebelum penggunaan nyata.
 
 ### 5.2 Tambah pelanggan
 
@@ -233,7 +260,42 @@ Buka detail order, pilih metode pembayaran, lalu isi nominal. Contoh tagihan Rp4
 
 Ubah status cucian dari Diterima ke Diproses, Selesai, atau Diambil. Status tidak dapat mundur; aplikasi mengizinkan melompati tahap ke status yang lebih maju. Waktu pengambilan diisi otomatis ketika status berubah menjadi Diambil. Status pembayaran dan status cucian merupakan dua hal terpisah.
 
-### 5.6 Cetak nota dan lihat laporan
+### 5.6 Antar jemput
+
+**Permintaan masuk** lewat dua jalur:
+
+- **Pelanggan** membuka landing page, klik **Ajukan Antar Jemput**, lalu mengisi form (nama, nomor HP, alamat, jam). Jika nomor HP sudah terdaftar, permintaan masuk ke pelanggan itu; jika belum, pelanggan baru dibuat dengan alamat tersebut sebagai lokasi. Status awalnya **Menunggu** karena belum dikonfirmasi.
+- **Petugas** membuat jadwal dari menu **Antar Jemput > + Jemput**, tombol **+ Jemput** di halaman pelanggan, atau **+ Jadwalkan antar** di detail order. Jadwal dari petugas langsung berstatus **Dijadwalkan**.
+
+**Alur status**
+
+```mermaid
+stateDiagram-v2
+    [*] --> Menunggu: form website
+    [*] --> Dijadwalkan: dibuat petugas
+    Menunggu --> Dijadwalkan: konfirmasi jadwal
+    Dijadwalkan --> DalamPerjalanan: kurir berangkat
+    DalamPerjalanan --> Dijadwalkan: jadwal ulang
+    DalamPerjalanan --> Selesai: jemput, order dibuat
+    DalamPerjalanan --> Selesai: antar, diterima pelanggan
+    Menunggu --> Batal
+    Dijadwalkan --> Batal
+    DalamPerjalanan --> Batal
+```
+
+| Langkah | Siapa | Yang terjadi |
+| --- | --- | --- |
+| Konfirmasi | Kasir/pemilik | Hubungi pelanggan lewat tombol WhatsApp di halaman detail, sepakati jam, lalu simpan jadwal. Nama kurir boleh diisi sekarang atau nanti. |
+| Berangkat | Kasir/pemilik | Nama kurir wajib diisi. Untuk **antar**, cucian harus sudah berstatus Selesai di order. |
+| Jadwal ulang | Kasir/pemilik | Jika pelanggan tidak di tempat, jadwal bisa diubah; status kembali ke Dijadwalkan. |
+| Jemput selesai | Kasir/pemilik | Saat cucian sampai di toko, klik **Timbang & Buat Order**. Setelah order tersimpan, jemputan otomatis terhubung ke order itu dan berstatus Selesai. Jemputan tidak bisa ditandai Selesai tanpa order. |
+| Antar selesai | Kasir/pemilik | Klik **Sudah Diterima Pelanggan**. Order otomatis menjadi Diambil. Jika masih ada sisa tagihan, aplikasi mengingatkan untuk mencatat pembayarannya. |
+| Batal | Kasir/pemilik | Wajib menulis alasan. Bisa dilakukan selama belum Selesai. |
+
+Menu **Antar Jemput** punya tab **Aktif**, **Perlu konfirmasi** (dengan jumlah permintaan baru), **Selesai**, **Batal**, dan **Semua**. Dashboard juga menampilkan jumlah permintaan baru dan jadwal antar jemput sampai hari ini.
+Data toko di landing page dan nota (nama, alamat, nomor WhatsApp, jam buka) diatur lewat `.env` dengan kunci `TOKO_NAMA`, `TOKO_ALAMAT`, `TOKO_WHATSAPP`, dan `TOKO_JAM_BUKA`. Nomor WhatsApp dan jam buka hanya tampil jika diisi.
+
+### 5.7 Cetak nota dan lihat laporan
 
 Buka detail order dan pilih nota untuk mencetak. Menu **Laporan** menyediakan rekap bulanan, harian, sisa tagihan, dan rincian nota. Gunakan filter tanggal atau tahun, lalu ekspor CSV jika ingin membukanya di Excel atau aplikasi spreadsheet lainnya.
 
@@ -248,6 +310,12 @@ Buka detail order dan pilih nota untuk mencetak. Menu **Laporan** menyediakan re
 - Pelanggan yang memiliki riwayat order tidak dapat dihapus karena foreign key `RESTRICT`.
 - Dashboard menganggap order di atas ambang Rp30.000 sebagai transaksi besar secara default.
 - Nama pelanggan wajib diisi (maksimal 100 karakter); nomor HP opsional (8–15 digit, tanda `+` di awal diperbolehkan); lokasi opsional (maksimal 255 karakter). Lokasi kosong disimpan sebagai `NULL`.
+- Alamat antar jemput disimpan per jadwal, bukan hanya di data pelanggan, sehingga riwayat tetap benar walau pelanggan pindah alamat.
+- Jadwal antar jemput tidak boleh sebelum hari ini; dari landing page, jam jemput harus setelah jam sekarang.
+- Permintaan dari website wajib dikonfirmasi petugas dulu. Kurir wajib diisi sebelum berangkat, dan pembatalan wajib disertai alasan.
+- Pengantaran wajib terhubung ke order yang belum Diambil, hanya bisa berangkat setelah cucian Selesai, dan satu order hanya boleh punya satu pengantaran yang belum selesai.
+- Jemputan hanya selesai lewat pembuatan order untuk pelanggan yang sama, setelah kurir berangkat.
+- Form jemput publik dilindungi CSRF, field jebakan untuk bot, dan jeda 2 menit per sesi antar-permintaan.
 
 ## 7. Struktur folder
 
@@ -268,7 +336,10 @@ LaundryApp/
 │   └── routes.php          Daftar URL dan controller
 ├── database/
 │   ├── migrations/
-│   │   └── 001_tambah_lokasi_pelanggan.sql
+│   │   ├── 001_tambah_lokasi_pelanggan.sql
+│   │   ├── 002_tambah_antar_jemput.sql
+│   │   ├── 003_perbarui_alur_antar_jemput.sql
+│   │   └── 004_status_aktif_pengguna.sql
 │   ├── schema.sql          Definisi tabel
 │   ├── seed.sql            Data awal bisnis dan akun demo
 │   └── buat_pengguna.php   Pembuatan/perubahan akun
@@ -331,7 +402,7 @@ Diagram rancangan awal tersedia di `public/assets/flowdiagram/`, termasuk ERD, a
 
 ## 9. Struktur database
 
-Database bernama `db_laundry`. Terdapat enam tabel. Primary key (PK) adalah identitas unik suatu baris; foreign key (FK) adalah penghubung ke tabel lain.
+Database bernama `db_laundry`. Terdapat tujuh tabel. Primary key (PK) adalah identitas unik suatu baris; foreign key (FK) adalah penghubung ke tabel lain.
 
 | Tabel | Kolom utama dan kegunaan |
 | --- | --- |
@@ -340,7 +411,8 @@ Database bernama `db_laundry`. Terdapat enam tabel. Primary key (PK) adalah iden
 | `order_cucian` | `id_order` (PK), `id_pelanggan` (FK), tanggal masuk, estimasi selesai, waktu ambil, status cucian, status pembayaran, total harga. |
 | `detail_order` | `id_order` dan `id_layanan` (PK gabungan sekaligus FK), jumlah, harga satuan, subtotal. |
 | `pembayaran` | `id_pembayaran` (PK), `id_order` (FK), metode, jumlah bayar, waktu pembayaran. |
-| `pengguna` | `id_pengguna` (PK), `username`, `password_hash`, `peran` — akun aplikasi. |
+| `pengguna` | `id_pengguna` (PK), `username`, `password_hash`, `peran`, `aktif` — akun aplikasi. |
+| `antar_jemput` | `id_antar_jemput` (PK), `id_pelanggan` (FK), `id_order` (FK, boleh kosong untuk jemput), jenis, sumber (Pelanggan/Petugas), alamat, jadwal, status, kurir, catatan, alasan batal, waktu dicatat, waktu selesai. |
 
 ```mermaid
 erDiagram
@@ -348,6 +420,8 @@ erDiagram
     ORDER_CUCIAN ||--o{ DETAIL_ORDER : berisi
     LAYANAN ||--o{ DETAIL_ORDER : digunakan
     ORDER_CUCIAN ||--o{ PEMBAYARAN : dibayar
+    PELANGGAN ||--o{ ANTAR_JEMPUT : meminta
+    ORDER_CUCIAN |o--o{ ANTAR_JEMPUT : terkait
     PELANGGAN {
         int id_pelanggan PK
         varchar nama_pelanggan
@@ -434,7 +508,12 @@ Route adalah aturan yang memetakan URL ke fungsi controller. `GET` dipakai untuk
 
 | Metode | URL | Fungsi |
 | --- | --- | --- |
-| GET | `/`, `/login` | Dashboard, form login |
+| GET | `/`, `/login`, `/dashboard` | Landing page, form login, dashboard |
+| GET | `/jemput`, `/jemput/terkirim` | Form pengajuan antar jemput dan halaman konfirmasi (tanpa login) |
+| POST | `/jemput` | Kirim permintaan jemput (tanpa login) |
+| GET, POST | `/akun/password` | Ganti password sendiri |
+| GET | `/pengguna`, `/pengguna/create`, `/pengguna/edit/{id}` | Daftar dan form akun (pemilik) |
+| POST | `/pengguna/store`, `/pengguna/update/{id}`, `/pengguna/status/{id}` | Simpan, ubah, aktif/nonaktifkan akun (pemilik) |
 | POST | `/login`, `/logout` | Masuk, keluar |
 | GET | `/pelanggan`, `/pelanggan/create` | Daftar dan form tambah |
 | GET | `/pelanggan/show/{id}`, `/pelanggan/edit/{id}` | Detail dan form edit |
@@ -444,6 +523,9 @@ Route adalah aturan yang memetakan URL ke fungsi controller. `GET` dipakai untuk
 | GET | `/order`, `/order/create`, `/order/show/{id}`, `/order/nota/{id}` | Daftar, form, detail, nota |
 | POST | `/order/store`, `/order/status/{id}` | Buat order, ubah status |
 | POST | `/pembayaran/store/{id}` | Tambah pembayaran |
+| GET | `/antar-jemput`, `/antar-jemput/create`, `/antar-jemput/show/{id}` | Daftar, form, detail antar jemput |
+| POST | `/antar-jemput/store` | Simpan jadwal baru |
+| POST | `/antar-jemput/jadwal/{id}`, `/antar-jemput/berangkat/{id}`, `/antar-jemput/selesai/{id}`, `/antar-jemput/batal/{id}` | Konfirmasi atau jadwal ulang, berangkat, selesai antar, batal |
 | GET | `/laporan`, `/laporan/lihat/{jenis}`, `/laporan/csv/{jenis}` | Laporan dan ekspor |
 
 Jenis laporan yang didukung: `bulanan`, `harian`, `sisa-tagihan`, `rincian`. Daftar route sebenarnya berada di `config/routes.php`.
@@ -492,13 +574,30 @@ Isi perubahan skema:
 ALTER TABLE pelanggan ADD COLUMN lokasi VARCHAR(255) NULL AFTER no_hp;
 ```
 
+4. Untuk fitur antar jemput, impor `database/migrations/002_tambah_antar_jemput.sql` dengan cara yang sama:
+
+```bash
+mysql -u root -p < database/migrations/002_tambah_antar_jemput.sql
+```
+
+Migration ini hanya menambah tabel `antar_jemput`; tidak ada data lama yang diubah.
+
+5. Lanjutkan dengan `003_perbarui_alur_antar_jemput.sql` (status Dijadwalkan, kurir, sumber, alasan batal, waktu selesai) dan `004_status_aktif_pengguna.sql` (kolom `aktif` untuk menonaktifkan akun):
+
+```bash
+mysql -u root -p < database/migrations/003_perbarui_alur_antar_jemput.sql
+mysql -u root -p < database/migrations/004_status_aktif_pengguna.sql
+```
+
+Jadwal antar jemput lama tetap ada dan dianggap dibuat petugas. Semua akun lama otomatis aktif.
+
 Migration hanya dijalankan sekali pada database lama. Instalasi baru sudah memiliki kolom tersebut di `schema.sql`. Jika menggunakan nama database selain `db_laundry`, sesuaikan pernyataan `USE` pada skrip atau jalankan ALTER TABLE di database yang tepat.
 
 Pelanggan lama otomatis memiliki lokasi `NULL`. Akun login lama tetap dapat digunakan karena kolom `password_hash` tetap sama dan hash lama masih didukung. Tidak perlu mengulang seed transaksi atau seed akun pada database lama.
 
 ## 14. Keamanan dan penggunaan Git
 
-- Akun baru dan akun yang sudah di-hash menggunakan `password_hash()` dan `password_verify()`. Hanya akun demo pada seed yang sementara menyimpan password polos sampai login pertama berhasil atau password diganti.
+- Akun baru dan akun yang sudah di-hash menggunakan `password_hash()` dan `password_verify()`. Hanya akun seed yang sementara menyimpan password polos sampai login pertama berhasil atau password diganti.
 - Seed demo hanya untuk latihan. Jangan menyimpan password sungguhan di source code, file SQL, atau `.env.example`.
 - Prepared statement membantu mencegah SQL injection. QueryBuilder membatasi identifier SQL.
 - Output tampilan memakai fungsi `e()` untuk escaping dan form POST memerlukan token CSRF.
@@ -541,4 +640,4 @@ Gunakan `php --ini` untuk melihat file konfigurasi PHP yang aktif di terminal. S
 
 ## 16. Rencana pengembangan
 
-Penambahan lokasi merupakan fondasi awal, bukan fitur antar jemput yang selesai. Pengembangan berikutnya dapat mencakup alamat alternatif per pelanggan, koordinat latitude/longitude, alamat pengambilan dan pengantaran per order, jadwal dan status pengiriman, penugasan kurir, tarif berdasarkan jarak, serta pencatatan petugas pada setiap transaksi. Pertimbangkan privasi, izin akses, dan penghapusan data lokasi sebelum menyimpan informasi yang lebih rinci.
+Antar jemput sekarang sudah mencakup jadwal, alamat per perjalanan, dan status. Yang belum ada: penugasan kurir, ongkos kirim (belum masuk ke total order), koordinat latitude/longitude, tarif berdasarkan jarak, serta pencatatan petugas pada setiap transaksi. Pertimbangkan privasi, izin akses, dan penghapusan data lokasi sebelum menyimpan informasi yang lebih rinci.

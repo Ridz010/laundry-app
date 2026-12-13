@@ -12,6 +12,15 @@ $pelangganTerpilih = (int) ($old['id_pelanggan'] ?? $pilihPelanggan);
       data-kelipatan="<?= e($kelipatan) ?>">
     <?= csrf_field($csrfToken) ?>
 
+    <?php if ($jemput !== null): ?>
+        <input type="hidden" name="id_antar_jemput" value="<?= e($jemput->getId()) ?>">
+        <p class="pesan pesan-info">
+            Order dari <a href="<?= e(url('/antar-jemput/show/' . $jemput->getId())) ?>">jemputan #<?= e($jemput->getId()) ?></a>
+            · <?= e($jemput->getNamaPelanggan()) ?>, <?= e($jemput->getAlamat()) ?>
+        </p>
+        <?php if (isset($errors['id_antar_jemput'])): ?><p class="error"><?= e($errors['id_antar_jemput']) ?></p><?php endif; ?>
+    <?php endif; ?>
+
     <section class="kartu">
         <h2>1. Pelanggan</h2>
         <label>Pilih pelanggan lama
@@ -84,4 +93,4 @@ $pelangganTerpilih = (int) ($old['id_pelanggan'] ?? $pilihPelanggan);
     <button type="submit" class="tombol tombol-penuh">Simpan Order</button>
 </form>
 
-<script src="<?= e(url('/assets/js/order-form.js')) ?>"></script>
+<script src="<?= e(aset('/assets/js/order-form.js')) ?>"></script>

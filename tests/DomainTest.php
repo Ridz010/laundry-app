@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Exceptions\ValidationException;
+use App\Models\AntarJemput;
 use App\Models\DetailOrder;
 use App\Models\Layanan;
 use App\Models\OrderCucian;
 use App\Models\Pelanggan;
 use App\Models\Pembayaran;
+use App\Models\Pengguna;
 use App\Validation\Validator;
 use DateTimeImmutable;
 
@@ -57,10 +59,24 @@ final class DomainTest extends TestCase
         $this->assertSame('', $db->sqlTerakhir);
     }
 
-    public function testPasswordPolosSelainSeedDitolak(): void
+    public function testPasswordSeedKasirJugaDihashSaatLoginPertama(): void
     {
-        $p = new \App\Models\Pengguna('kasir01', 'fitrah123', 'kasir', 2);
+        $db = new \Tests\Support\FakeDatabase();
+        \App\Core\Model::setConnection($db);
+        $p = new Pengguna('kasir01', 'kasir123', 'kasir', 2);
         $this->assertTrue(!$p->cocokkanPassword('fitrah123'));
+        $this->assertTrue(!$p->cocokkanPassword(''));
+        $this->assertSame('', $db->sqlTerakhir, 'Password salah tidak mengubah database');
+        $this->assertTrue($p->cocokkanPassword('kasir123'));
+        $this->assertTrue(str_starts_with($db->sqlTerakhir, 'UPDATE pengguna SET password_hash'));
+    }
+
+    public function testHashTidakBisaDipakaiSebagaiPassword(): void
+    {
+        $hash = password_hash('rahasiaKasir', PASSWORD_DEFAULT);
+        $p = new Pengguna('kasir02', $hash, 'kasir', 3);
+        $this->assertTrue(!$p->cocokkanPassword($hash));
+        $this->assertTrue($p->cocokkanPassword('rahasiaKasir'));
     }
 
     public function testNamaPelangganKosongDitolak(): void
@@ -154,6 +170,106 @@ final class DomainTest extends TestCase
         $this->assertThrows(ValidationException::class, fn () => new Pembayaran(1, 'Tunai', 0));
         $this->assertThrows(ValidationException::class, fn () => new Pembayaran(1, 'Cek', 1000));
         $this->assertSame('QRIS', (new Pembayaran(1, 'QRIS', 1000))->getMetode());
+    }
+
+    public function testPermintaanPelangganHarusDikonfirmasiSebelumBerangkat(): void
+    {
+        $besok = new DateTimeImmutable('tomorrow 09:00');
+        $jemput = AntarJemput::permintaanPelanggan(1, '  Kilo 15, pagar hijau ', $besok, ' ');
+        $this->assertSame('Kilo 15, pagar hijau', $jemput->getAlamat());
+        $this->assertSame(null, $jemput->getCatatan());
+        $this->assertSame('Menunggu', $jemput->getStatus());
+        $this->assertSame('Pelanggan', $jemput->getSumber());
+        $this->assertThrows(ValidationException::class, fn () => $jemput->berangkat('Andi'));
+
+        $jemput->jadwalkan($besok->setTime(10, 0), null);
+        $this->assertSame('Dijadwalkan', $jemput->getStatus());
+        $e = $this->assertThrows(ValidationException::class, fn () => $jemput->berangkat());
+        $this->assertTrue(isset($e->errors()['kurir']), 'Kurir wajib sebelum berangkat');
+
+        $jemput->berangkat('Andi');
+        $this->assertSame('Dalam Perjalanan', $jemput->getStatus());
+        $this->assertTrue($jemput->bisaDijadikanOrder());
+        $this->assertThrows(ValidationException::class, fn () => $jemput->selesaikanAntar());
+
+        $jemput->jadwalkan($besok->setTime(15, 0), 'Andi');
+        $this->assertSame('Dijadwalkan', $jemput->getStatus(), 'Pelanggan tidak di tempat bisa dijadwalkan ulang');
+    }
+
+    public function testJemputSelesaiHanyaLewatOrderPelangganYangSama(): void
+    {
+        $jemput = AntarJemput::jemput(1, 'Kilo 15', new DateTimeImmutable('tomorrow 09:00'), 'Andi');
+        $this->assertSame('Dijadwalkan', $jemput->getStatus(), 'Jemput dari petugas langsung terjadwal');
+        $this->assertTrue(!$jemput->bisaDijadikanOrder(), 'Order dibuat setelah kurir berangkat');
+
+        $jemput->berangkat();
+        $e = $this->assertThrows(ValidationException::class, fn () => $jemput->hubungkanOrder(new OrderCucian(2)));
+        $this->assertTrue(isset($e->errors()['id_pelanggan']));
+
+        $jemput->hubungkanOrder(new OrderCucian(1));
+        $this->assertSame('Selesai', $jemput->getStatus());
+        $this->assertTrue($jemput->getWaktuSelesai() !== null);
+        $this->assertThrows(ValidationException::class, fn () => $jemput->batalkan('Terlambat'));
+    }
+
+    public function testAntarMenungguCucianSelesai(): void
+    {
+        $order = new OrderCucian(1);
+        $this->assertThrows(ValidationException::class, fn () => AntarJemput::antar($order, 'Kilo 15', new DateTimeImmutable('tomorrow 09:00')));
+
+        $id = new \ReflectionProperty(OrderCucian::class, 'id');
+        $id->setValue($order, 5);
+        $antar = AntarJemput::antar($order, 'Kilo 15', new DateTimeImmutable('tomorrow 09:00'), 'Andi');
+        $this->assertSame(5, $antar->getIdOrder());
+
+        $this->assertThrows(ValidationException::class, fn () => $antar->berangkat(null, $order));
+        $order->ubahStatusCucian('Selesai');
+        $antar->berangkat(null, $order);
+        $antar->selesaikanAntar();
+        $this->assertSame('Selesai', $antar->getStatus());
+
+        $order->ubahStatusCucian('Diambil');
+        $this->assertThrows(ValidationException::class, fn () => AntarJemput::antar($order, 'Kilo 15', new DateTimeImmutable('tomorrow 09:00')));
+    }
+
+    public function testJemputDitolakJikaDataTidakLengkap(): void
+    {
+        $besok = new DateTimeImmutable('tomorrow 09:00');
+        $this->assertThrows(ValidationException::class, fn () => AntarJemput::jemput(1, '   ', $besok));
+        $this->assertThrows(ValidationException::class, fn () => AntarJemput::jemput(1, str_repeat('a', 256), $besok));
+        $this->assertThrows(ValidationException::class, fn () => AntarJemput::jemput(0, 'Kilo 15', $besok));
+        $this->assertThrows(ValidationException::class, fn () => AntarJemput::jemput(1, 'Kilo 15', new DateTimeImmutable('yesterday')));
+        $this->assertThrows(ValidationException::class, fn () => AntarJemput::jemput(1, 'Kilo 15', $besok, str_repeat('a', 101)));
+    }
+
+    public function testBatalWajibAlasan(): void
+    {
+        $jemput = AntarJemput::permintaanPelanggan(1, 'Kilo 15', new DateTimeImmutable('tomorrow 09:00'));
+        $e = $this->assertThrows(ValidationException::class, fn () => $jemput->batalkan('  '));
+        $this->assertTrue(isset($e->errors()['alasan_batal']));
+
+        $jemput->batalkan('Pelanggan antar sendiri ke toko');
+        $this->assertSame('Batal', $jemput->getStatus());
+        $this->assertSame('Pelanggan antar sendiri ke toko', $jemput->getAlasanBatal());
+        $this->assertThrows(ValidationException::class, fn () => $jemput->jadwalkan(new DateTimeImmutable('tomorrow 10:00'), 'Andi'));
+    }
+
+    public function testHakAksesPerPeran(): void
+    {
+        $this->assertTrue(Pengguna::boleh('pemilik', Pengguna::HAK_KELOLA_PENGGUNA));
+        $this->assertTrue(!Pengguna::boleh('kasir', Pengguna::HAK_KELOLA_PENGGUNA));
+        $this->assertTrue(!Pengguna::boleh('kasir', Pengguna::HAK_KELOLA_LAYANAN));
+        $this->assertTrue(!Pengguna::boleh('kasir', Pengguna::HAK_HAPUS_PELANGGAN));
+        $this->assertTrue(!Pengguna::boleh(null, Pengguna::HAK_KELOLA_LAYANAN));
+        $this->assertTrue(!Pengguna::boleh('pemilik', 'hak_tidak_dikenal'));
+        $this->assertThrows(ValidationException::class, fn () => Pengguna::baru('kasir02', 'pendek', 'kasir'));
+        $this->assertThrows(ValidationException::class, fn () => Pengguna::baru('kasir02', 'cukupPanjang', 'kurir'));
+    }
+
+    public function testTautanWhatsappMemakaiKodeNegara(): void
+    {
+        $this->assertSame('https://wa.me/6281234567890', tautan_wa('0812-3456-7890'));
+        $this->assertSame('https://wa.me/6281234567890?text=Halo%20kak', tautan_wa('+62 812 3456 7890', 'Halo kak'));
     }
 
     public function testValidatorAngkaIndonesiaDanError(): void

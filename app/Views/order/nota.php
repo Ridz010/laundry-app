@@ -1,8 +1,8 @@
 <?php declare(strict_types=1) ?>
 <article class="nota">
     <header>
-        <h1><?= e($namaToko) ?></h1>
-        <p>Kilo 15, Balikpapan</p>
+        <h1><?= e($toko['nama']) ?></h1>
+        <p><?= e($toko['alamat']) ?></p>
     </header>
     <p>
         Nota #<?= e($order->getId()) ?><br>

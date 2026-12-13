@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Csrf;
 use App\Core\Url;
+use App\Models\Pengguna;
 
 function e(mixed $nilai): string
 {
@@ -13,6 +14,13 @@ function e(mixed $nilai): string
 function url(string $path = '/'): string
 {
     return Url::ke($path);
+}
+
+function aset(string $path): string
+{
+    $file = dirname(__DIR__) . '/public/' . ltrim($path, '/');
+
+    return Url::ke($path) . (is_file($file) ? '?v=' . filemtime($file) : '');
 }
 
 function rupiah(float|int|string|null $nilai): string
@@ -60,6 +68,26 @@ function format_sel(mixed $nilai, string $format): string
 function csrf_field(string $token): string
 {
     return '<input type="hidden" name="' . Csrf::FIELD . '" value="' . e($token) . '">';
+}
+
+function tautan_wa(string $noHp, string $pesan = ''): string
+{
+    $nomor = preg_replace('/\D/', '', $noHp);
+    if (str_starts_with($nomor, '0')) {
+        $nomor = '62' . substr($nomor, 1);
+    }
+
+    return 'https://wa.me/' . $nomor . ($pesan !== '' ? '?text=' . rawurlencode($pesan) : '');
+}
+
+function tautan_peta(string $alamat): string
+{
+    return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($alamat);
+}
+
+function boleh(?array $pengguna, string $hak): bool
+{
+    return Pengguna::boleh($pengguna['peran'] ?? null, $hak);
 }
 
 function badge(string $status): string

@@ -87,9 +87,14 @@ final class Pelanggan extends Model
         $this->nama = $nama;
     }
 
+    public static function rapikanNoHp(?string $noHp): string
+    {
+        return $noHp === null ? '' : str_replace([' ', '-'], '', trim($noHp));
+    }
+
     public function setNoHp(?string $noHp): void
     {
-        $noHp = $noHp === null ? '' : str_replace([' ', '-'], '', trim($noHp));
+        $noHp = self::rapikanNoHp($noHp);
         if ($noHp !== '' && !preg_match('/^\+?[0-9]{8,15}$/', $noHp)) {
             throw ValidationException::untuk('no_hp', 'Nomor HP harus 8-15 digit angka.');
         }
@@ -120,6 +125,17 @@ final class Pelanggan extends Model
         }
 
         return self::dariBaris($baris);
+    }
+
+    public static function cariNoHp(string $noHp): ?self
+    {
+        $noHp = self::rapikanNoHp($noHp);
+        if ($noHp === '') {
+            return null;
+        }
+        $baris = self::query()->where('no_hp', '=', $noHp)->first();
+
+        return $baris === null ? null : self::dariBaris($baris);
     }
 
     public function simpan(): void

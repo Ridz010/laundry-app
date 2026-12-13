@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Laporan\LaporanHarian;
+use App\Models\AntarJemput;
 use App\Models\OrderCucian;
 use DateTimeImmutable;
 
@@ -27,6 +28,8 @@ final class DashboardController extends Controller
             'transaksiBesar' => $harian->transaksiBesar(),
             'belumDiambil'   => OrderCucian::jumlahBelumDiambil(),
             'sisaTagihan'    => OrderCucian::totalSisaTagihan(),
+            'jemputBaru'     => AntarJemput::jumlahMenunggu(),
+            'antarJemput'    => AntarJemput::jumlahTerjadwalSebelum(new DateTimeImmutable('tomorrow')),
         ]);
     }
 }

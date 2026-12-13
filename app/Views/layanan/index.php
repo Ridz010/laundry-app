@@ -1,5 +1,5 @@
 <?php declare(strict_types=1) ?>
-<?php $pemilik = ($pengguna['peran'] ?? '') === 'pemilik'; ?>
+<?php $pemilik = boleh($pengguna, App\Models\Pengguna::HAK_KELOLA_LAYANAN); ?>
 <div class="judul-baris">
     <h1>Layanan &amp; Tarif</h1>
     <?php if ($pemilik): ?>

@@ -1,7 +1,10 @@
 <?php declare(strict_types=1) ?>
 <div class="judul-baris">
     <h1><?= e($pelanggan->getNama()) ?></h1>
-    <a class="tombol" href="<?= e(url('/order/create?pelanggan=' . $pelanggan->getId())) ?>">+ Order</a>
+    <div class="aksi">
+        <a class="tombol tombol-garis" href="<?= e(url('/antar-jemput/create?pelanggan=' . $pelanggan->getId())) ?>">+ Jemput</a>
+        <a class="tombol" href="<?= e(url('/order/create?pelanggan=' . $pelanggan->getId())) ?>">+ Order</a>
+    </div>
 </div>
 <p class="kecil">No HP: <?= e($pelanggan->getNoHp() ?? '-') ?></p>
 <p class="kecil">Lokasi: <?= e($pelanggan->getLokasi() ?? 'Belum diisi') ?></p>
@@ -40,7 +43,7 @@
 
 <div class="aksi">
     <a class="tombol tombol-garis" href="<?= e(url('/pelanggan/edit/' . $pelanggan->getId())) ?>">Ubah data</a>
-    <?php if (($pengguna['peran'] ?? '') === 'pemilik'): ?>
+    <?php if (boleh($pengguna, App\Models\Pengguna::HAK_HAPUS_PELANGGAN)): ?>
         <form method="post" action="<?= e(url('/pelanggan/delete/' . $pelanggan->getId())) ?>"
               onsubmit="return confirm('Hapus pelanggan ini?');">
             <?= csrf_field($csrfToken) ?>

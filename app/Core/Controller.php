@@ -24,11 +24,22 @@ abstract class Controller
 
     final public function jalankan(string $aksi, array $parameter = []): void
     {
-        if ($this->wajibLogin() && $this->pengguna() === null) {
-            $this->session->flash('gagal', 'Silakan masuk terlebih dahulu.');
-            $this->redirect('/login');
+        if ($this->wajibLogin()) {
+            if ($this->pengguna() === null) {
+                $this->session->flash('gagal', 'Silakan masuk terlebih dahulu.');
+                $this->redirect('/login');
 
-            return;
+                return;
+            }
+            if (!$this->segarkanPengguna()) {
+                $this->session->flash('gagal', 'Akun Anda sudah dinonaktifkan. Hubungi pemilik.');
+                $this->redirect('/login');
+
+                return;
+            }
+            if ($this->hakHalaman() !== null) {
+                $this->wajibHak($this->hakHalaman());
+            }
         }
         if (!method_exists($this, $aksi)) {
             throw new NotFoundException('Halaman');
@@ -41,6 +52,11 @@ abstract class Controller
         return true;
     }
 
+    protected function hakHalaman(): ?string
+    {
+        return null;
+    }
+
     protected function pengguna(): ?array
     {
         $data = $this->session->get('pengguna');
@@ -48,11 +64,29 @@ abstract class Controller
         return is_array($data) ? $data : null;
     }
 
-    protected function wajibPemilik(): void
+    protected function wajibHak(string $hak): void
     {
-        if (($this->pengguna()['peran'] ?? '') !== Pengguna::PERAN_PEMILIK) {
-            throw new AppException('Akses ditolak untuk peran non-pemilik.', 'Halaman ini hanya untuk pemilik.', 403);
+        if (!Pengguna::boleh($this->pengguna()['peran'] ?? null, $hak)) {
+            throw new AppException("Akses {$hak} ditolak.", 'Halaman ini hanya untuk pemilik.', 403);
         }
+    }
+
+    private function segarkanPengguna(): bool
+    {
+        try {
+            $akun = Pengguna::temukan((int) ($this->pengguna()['id'] ?? 0));
+        } catch (NotFoundException) {
+            $akun = null;
+        }
+        if ($akun === null || !$akun->isAktif()) {
+            $this->session->hapus('pengguna');
+
+            return false;
+        }
+        $this->session->set('pengguna', $akun->dataSesi());
+        $this->view->bagikan('pengguna', $akun->dataSesi());
+
+        return true;
     }
 
     protected function render(string $template, array $data = [], ?string $layout = 'layouts/main'): void

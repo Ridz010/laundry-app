@@ -41,6 +41,12 @@ return [
         'pass'    => $get('DB_PASS', ''),
         'charset' => 'utf8mb4',
     ],
+    'toko' => [
+        'nama'     => $get('TOKO_NAMA', 'Laundry Fitrah Express'),
+        'alamat'   => $get('TOKO_ALAMAT', 'Kilo 15, Balikpapan'),
+        'whatsapp' => $get('TOKO_WHATSAPP', ''),
+        'jam_buka' => $get('TOKO_JAM_BUKA', ''),
+    ],
     'bisnis' => [
         'ambang_transaksi_besar' => (float) $get('AMBANG_TRANSAKSI_BESAR', '30000'),
     ],

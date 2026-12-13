@@ -8,6 +8,7 @@ use App\Core\Controller;
 use App\Exceptions\DatabaseException;
 use App\Exceptions\ValidationException;
 use App\Models\Layanan;
+use App\Models\Pengguna;
 use App\Validation\Validator;
 
 final class LayananController extends Controller
@@ -19,13 +20,13 @@ final class LayananController extends Controller
 
     public function create(): void
     {
-        $this->wajibPemilik();
+        $this->wajibHak(Pengguna::HAK_KELOLA_LAYANAN);
         $this->render('layanan/form', ['judul' => 'Tambah Layanan', 'layanan' => null]);
     }
 
     public function store(): void
     {
-        $this->wajibPemilik();
+        $this->wajibHak(Pengguna::HAK_KELOLA_LAYANAN);
         $input = $this->request->semuaInput();
         try {
             $data = Validator::make($input, Layanan::rules())->validasi();
@@ -41,13 +42,13 @@ final class LayananController extends Controller
 
     public function edit(int $id): void
     {
-        $this->wajibPemilik();
+        $this->wajibHak(Pengguna::HAK_KELOLA_LAYANAN);
         $this->render('layanan/form', ['judul' => 'Ubah Layanan', 'layanan' => Layanan::temukan($id)]);
     }
 
     public function update(int $id): void
     {
-        $this->wajibPemilik();
+        $this->wajibHak(Pengguna::HAK_KELOLA_LAYANAN);
         $layanan = Layanan::temukan($id);
         $input = $this->request->semuaInput();
         try {
@@ -67,7 +68,7 @@ final class LayananController extends Controller
 
     public function delete(int $id): void
     {
-        $this->wajibPemilik();
+        $this->wajibHak(Pengguna::HAK_KELOLA_LAYANAN);
         $layanan = Layanan::temukan($id);
         try {
             $layanan->hapus();

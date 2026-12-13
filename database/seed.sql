@@ -1,11 +1,19 @@
 USE db_laundry;
 
 INSERT INTO pengguna (username, password_hash, peran) VALUES
-  ('samsudin', 'fitrah123', 'pemilik');
+  ('samsudin', 'fitrah123', 'pemilik'),
+  ('kasir01', 'kasir123', 'kasir');
 
-INSERT INTO pelanggan (id_pelanggan, nama_pelanggan) VALUES
-  (1, 'Alif'), (2, 'Nabila'), (3, 'Putri'), (4, 'Depi'), (5, 'Nanda'),
-  (6, 'Cinta'), (7, 'Wildan'), (8, 'Gilang'), (9, 'Fikri');
+INSERT INTO pelanggan (id_pelanggan, nama_pelanggan, no_hp, lokasi) VALUES
+  (1, 'Alif',   '081100000001', 'Jl. Soekarno Hatta Km 15 RT 21, Karang Joang, depan masjid'),
+  (2, 'Nabila', '081100000002', 'Perumahan Griya Km 14 Blok B3 No. 8'),
+  (3, 'Putri',  '081100000003', 'Gg. Kenanga No. 12, Km 15, Karang Joang'),
+  (4, 'Depi',   '081100000004', 'Jl. Poros Km 16 RT 05, dekat SD'),
+  (5, 'Nanda',  '081100000005', 'Asrama Putri Km 15, kamar 204'),
+  (6, 'Cinta',  '081100000006', 'Perum Bukit Damai Blok D No. 2, Km 13'),
+  (7, 'Wildan', '081100000007', 'Jl. Soekarno Hatta Km 15 RT 18, ruko cat biru'),
+  (8, 'Gilang', '081100000008', 'Kos Pak Darto, Gg. Mawar No. 4, Km 15'),
+  (9, 'Fikri',  '081100000009', 'Perum Graha Km 17 Blok A No. 11');
 
 INSERT INTO layanan (id_layanan, nama_layanan, varian, satuan, tarif) VALUES
   (1,  'Cuci Lipat',   'Reguler',         'kg',  8000),
@@ -65,3 +73,17 @@ UPDATE order_cucian
    SET status_cucian = 'Diambil', status_pembayaran = 'Lunas',
        waktu_ambil = '2026-10-16 15:30:00'
  WHERE id_order = 3;
+
+INSERT INTO antar_jemput
+  (id_antar_jemput, id_pelanggan, id_order, jenis, sumber, alamat, jadwal, status, kurir, catatan, alasan_batal, dibuat_pada, waktu_selesai) VALUES
+  (1, 2, 2,    'Jemput', 'Petugas',   'Perumahan Griya Km 14 Blok B3 No. 8',
+      '2026-10-16 08:00:00', 'Selesai',     'Andi', NULL, NULL, '2026-10-15 19:00:00', '2026-10-16 08:40:00'),
+  (2, 7, 7,    'Jemput', 'Pelanggan', 'Jl. Soekarno Hatta Km 15 RT 18, ruko cat biru',
+      '2026-10-16 09:00:00', 'Selesai',     'Andi', 'Telepon dulu sebelum sampai', NULL, '2026-10-15 20:15:00', '2026-10-16 09:30:00'),
+  (3, 2, 2,    'Antar',  'Petugas',   'Perumahan Griya Km 14 Blok B3 No. 8',
+      '2026-10-17 10:00:00', 'Dijadwalkan', 'Andi', NULL, NULL, '2026-10-16 08:45:00', NULL),
+  (4, 5, NULL, 'Jemput', 'Pelanggan', 'Asrama Putri Km 15, kamar 204',
+      '2026-10-17 16:00:00', 'Menunggu',    NULL,   '2 bed cover', NULL, '2026-10-16 18:20:00', NULL),
+  (5, 9, NULL, 'Jemput', 'Petugas',   'Perum Graha Km 17 Blok A No. 11',
+      '2026-10-16 13:00:00', 'Batal',       'Andi', NULL, 'Pelanggan tidak di rumah, minta dijadwalkan ulang lewat WhatsApp',
+      '2026-10-16 10:00:00', NULL);

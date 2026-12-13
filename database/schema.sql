@@ -5,6 +5,7 @@ CREATE DATABASE IF NOT EXISTS db_laundry
 USE db_laundry;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS antar_jemput;
 DROP TABLE IF EXISTS pembayaran;
 DROP TABLE IF EXISTS detail_order;
 DROP TABLE IF EXISTS order_cucian;
@@ -82,6 +83,31 @@ CREATE TABLE pembayaran (
   CONSTRAINT chk_pembayaran_jumlah CHECK (jumlah_bayar > 0)
 ) ENGINE = InnoDB;
 
+CREATE TABLE antar_jemput (
+  id_antar_jemput INT          NOT NULL AUTO_INCREMENT,
+  id_pelanggan    INT          NOT NULL,
+  id_order        INT          NULL,
+  jenis           ENUM('Jemput','Antar') NOT NULL,
+  sumber          ENUM('Pelanggan','Petugas') NOT NULL DEFAULT 'Petugas',
+  alamat          VARCHAR(255) NOT NULL,
+  jadwal          DATETIME     NOT NULL,
+  status          ENUM('Menunggu','Dijadwalkan','Dalam Perjalanan','Selesai','Batal')
+                  NOT NULL DEFAULT 'Menunggu',
+  kurir           VARCHAR(100) NULL,
+  catatan         VARCHAR(255) NULL,
+  alasan_batal    VARCHAR(255) NULL,
+  dibuat_pada     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  waktu_selesai   DATETIME     NULL,
+  PRIMARY KEY (id_antar_jemput),
+  INDEX idx_antar_jemput_status_jadwal (status, jadwal),
+  CONSTRAINT fk_antar_jemput_pelanggan
+    FOREIGN KEY (id_pelanggan) REFERENCES pelanggan (id_pelanggan)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_antar_jemput_order
+    FOREIGN KEY (id_order) REFERENCES order_cucian (id_order)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE = InnoDB;
+
 ALTER TABLE order_cucian
   ADD CONSTRAINT chk_order_waktu_ambil
   CHECK (waktu_ambil IS NULL OR waktu_ambil >= tanggal_masuk);
@@ -91,6 +117,7 @@ CREATE TABLE pengguna (
   username      VARCHAR(50)  NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   peran         ENUM('pemilik','kasir') NOT NULL DEFAULT 'kasir',
+  aktif         TINYINT(1)   NOT NULL DEFAULT 1,
   PRIMARY KEY (id_pengguna),
   CONSTRAINT uq_pengguna_username UNIQUE (username)
 ) ENGINE = InnoDB;

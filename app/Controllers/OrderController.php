@@ -9,6 +9,7 @@ use App\Core\Model;
 use App\Exceptions\DatabaseException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
+use App\Models\AntarJemput;
 use App\Models\DetailOrder;
 use App\Models\Layanan;
 use App\Models\OrderCucian;
@@ -34,11 +35,13 @@ final class OrderController extends Controller
 
     public function create(): void
     {
+        $jemput = $this->jemputUntukOrder((int) $this->request->query('jemput', '0'));
         $this->render('order/create', [
             'judul'          => 'Order Baru',
             'pelanggan'      => Pelanggan::cari(),
             'layanan'        => Layanan::semua(),
-            'pilihPelanggan' => (int) $this->request->query('pelanggan', '0'),
+            'jemput'         => $jemput,
+            'pilihPelanggan' => $jemput?->getIdPelanggan() ?? (int) $this->request->query('pelanggan', '0'),
             'estimasiBawaan' => (new DateTimeImmutable('tomorrow 09:00'))->format('Y-m-d\TH:i'),
             'kelipatan'      => OrderCucian::KELIPATAN_PEMBULATAN,
         ]);
@@ -47,6 +50,7 @@ final class OrderController extends Controller
     public function store(): void
     {
         $input = $this->request->semuaInput();
+        $idJemput = (int) ($input['id_antar_jemput'] ?? 0);
         try {
             $data = Validator::make($input, OrderCucian::rules() + [
                 'nama_pelanggan_baru' => 'nullable|max:' . Pelanggan::PANJANG_NAMA_MAKS,
@@ -55,7 +59,7 @@ final class OrderController extends Controller
             ])->validasi();
             $barisLayanan = $this->validasiBarisLayanan($input);
 
-            $order = Model::transaksi(function () use ($data, $barisLayanan): OrderCucian {
+            $order = Model::transaksi(function () use ($data, $barisLayanan, $idJemput): OrderCucian {
                 $order = new OrderCucian(
                     $this->tentukanPelanggan($data),
                     new DateTimeImmutable('today'),
@@ -66,10 +70,16 @@ final class OrderController extends Controller
                 }
                 $order->simpanBaru();
 
+                if ($idJemput > 0) {
+                    $jemput = AntarJemput::temukan($idJemput);
+                    $jemput->hubungkanOrder($order);
+                    $jemput->simpanPerubahan();
+                }
+
                 return $order;
             });
         } catch (ValidationException $e) {
-            $this->kembaliDenganError('/order/create', $e, $input);
+            $this->kembaliDenganError($idJemput > 0 ? '/order/create?jemput=' . $idJemput : '/order/create', $e, $input);
 
             return;
         }
@@ -86,6 +96,7 @@ final class OrderController extends Controller
             'statusBerikutnya' => $order->statusBerikutnya(),
             'pembayaran' => Pembayaran::untukOrder($id),
             'metode'     => Pembayaran::DAFTAR_METODE,
+            'antarJemput' => AntarJemput::untukOrder($id),
         ]);
     }
 
@@ -121,7 +132,7 @@ final class OrderController extends Controller
             'judul'      => 'Nota Order #' . $id,
             'order'      => OrderCucian::temukan($id),
             'pembayaran' => Pembayaran::untukOrder($id),
-            'namaToko'   => 'Laundry Fitrah Express',
+            'toko'       => $this->config['toko'],
         ], 'layouts/cetak');
     }
 
@@ -167,6 +178,16 @@ final class OrderController extends Controller
         } catch (NotFoundException) {
             throw ValidationException::untuk('id_pelanggan', 'Pelanggan yang dipilih tidak ditemukan.');
         }
+    }
+
+    private function jemputUntukOrder(int $id): ?AntarJemput
+    {
+        if ($id < 1) {
+            return null;
+        }
+        $jemput = AntarJemput::temukan($id);
+
+        return $jemput->bisaDijadikanOrder() ? $jemput : null;
     }
 
     private function layanan(int $id): Layanan

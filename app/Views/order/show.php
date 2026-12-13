@@ -31,6 +31,33 @@
 </section>
 
 <section class="kartu">
+    <div class="judul-baris">
+        <h2>Antar jemput</h2>
+        <?php if ($order->getStatusCucian() !== 'Diambil'): ?>
+            <a class="tombol tombol-garis tombol-kecil" href="<?= e(url('/antar-jemput/create?order=' . $order->getId())) ?>">+ Jadwalkan antar</a>
+        <?php endif; ?>
+    </div>
+    <?php if ($antarJemput === []): ?>
+        <p class="kosong">Cucian diantar dan diambil sendiri di toko.</p>
+    <?php else: ?>
+        <ul class="daftar">
+            <?php foreach ($antarJemput as $j): ?>
+                <li>
+                    <a href="<?= e(url('/antar-jemput/show/' . $j->getId())) ?>">
+                        <span>
+                            <span class="<?= e(badge($j->getJenis())) ?>"><?= e($j->getJenis()) ?></span>
+                            <?= e(tanggal($j->getJadwal(), true)) ?><br>
+                            <span class="kecil"><?= e($j->getAlamat()) ?></span>
+                        </span>
+                        <span class="<?= e(badge($j->getStatus())) ?>"><?= e($j->getStatus()) ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>
+
+<section class="kartu">
     <h2>Rincian layanan</h2>
     <div class="tabel-gulir">
         <table class="tabel">

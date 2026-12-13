@@ -1,7 +1,7 @@
 <?php declare(strict_types=1) ?>
 <div class="judul-baris">
     <h1>Dashboard</h1>
-    <form method="get" action="<?= e(url('/')) ?>" class="filter">
+    <form method="get" action="<?= e(url('/dashboard')) ?>" class="filter">
         <input type="date" name="tanggal" value="<?= e($tanggal->format('Y-m-d')) ?>" aria-label="Tanggal">
         <button type="submit" class="tombol tombol-garis">Lihat</button>
     </form>
@@ -25,7 +25,15 @@
         <span class="label">Cucian belum diambil</span>
         <strong><a href="<?= e(url('/order')) ?>"><?= e($belumDiambil) ?></a></strong>
     </div>
-    <div class="angka angka-penuh">
+    <div class="angka">
+        <span class="label">Permintaan jemput baru</span>
+        <strong><a href="<?= e(url('/antar-jemput?saring=menunggu')) ?>"><?= e($jemputBaru) ?></a></strong>
+    </div>
+    <div class="angka">
+        <span class="label">Antar jemput s.d. hari ini</span>
+        <strong><a href="<?= e(url('/antar-jemput')) ?>"><?= e($antarJemput) ?></a></strong>
+    </div>
+    <div class="angka angka-lebar">
         <span class="label">Total sisa tagihan (semua order)</span>
         <strong><a href="<?= e(url('/laporan/lihat/sisa-tagihan')) ?>"><?= e(rupiah($sisaTagihan)) ?></a></strong>
     </div>

@@ -22,7 +22,7 @@ final class AuthController extends Controller
     public function formLogin(): void
     {
         if ($this->pengguna() !== null) {
-            $this->redirect('/');
+            $this->redirect('/dashboard');
 
             return;
         }
@@ -57,15 +57,16 @@ final class AuthController extends Controller
 
             return;
         }
+        if (!$pengguna->isAktif()) {
+            $this->gagalKe('/login', 'Akun ini sudah dinonaktifkan. Hubungi pemilik.');
+
+            return;
+        }
 
         $this->session->regenerasi();
         $this->session->hapus('login_gagal');
-        $this->session->set('pengguna', [
-            'id'       => $pengguna->getId(),
-            'username' => $pengguna->getUsername(),
-            'peran'    => $pengguna->getPeran(),
-        ]);
-        $this->suksesKe('/', 'Selamat datang, ' . $pengguna->getUsername() . '.');
+        $this->session->set('pengguna', $pengguna->dataSesi());
+        $this->suksesKe('/dashboard', 'Selamat datang, ' . $pengguna->getUsername() . ' (' . $pengguna->getPeran() . ').');
     }
 
     public function logout(): void

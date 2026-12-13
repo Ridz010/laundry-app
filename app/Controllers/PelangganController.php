@@ -9,6 +9,7 @@ use App\Exceptions\DatabaseException;
 use App\Exceptions\ValidationException;
 use App\Models\OrderCucian;
 use App\Models\Pelanggan;
+use App\Models\Pengguna;
 use App\Validation\Validator;
 
 final class PelangganController extends Controller
@@ -82,7 +83,7 @@ final class PelangganController extends Controller
 
     public function delete(int $id): void
     {
-        $this->wajibPemilik();
+        $this->wajibHak(Pengguna::HAK_HAPUS_PELANGGAN);
         $pelanggan = Pelanggan::temukan($id);
         try {
             $pelanggan->hapus();

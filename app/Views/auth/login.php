@@ -15,4 +15,5 @@
 
         <button type="submit" class="tombol tombol-penuh">Masuk</button>
     </form>
+    <p class="tengah kecil"><a href="<?= e(url('/')) ?>">Kembali ke beranda</a></p>
 </section>
