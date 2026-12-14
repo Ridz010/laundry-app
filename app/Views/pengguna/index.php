@@ -37,23 +37,3 @@ use App\Models\Pengguna;
         <?php endforeach; ?>
     </ul>
 </section>
-
-<section class="kartu">
-    <h2>Pembagian peran</h2>
-    <dl class="info">
-        <dt>Kasir</dt>
-        <dd class="normal">Operasional harian: dashboard, order, pembayaran, nota, pelanggan (tambah dan ubah), antar jemput, laporan, dan ganti password sendiri.</dd>
-        <dt>Pemilik</dt>
-        <dd class="normal">
-            Semua yang bisa dilakukan kasir, ditambah:
-            <ul>
-                <?php foreach ($hakAkses as $hak => $peran): ?>
-                    <?php if (!in_array(Pengguna::PERAN_KASIR, $peran, true)): ?>
-                        <li><?= e(Pengguna::LABEL_HAK[$hak]) ?></li>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </ul>
-        </dd>
-    </dl>
-    <p class="kecil">Akun yang tidak dipakai lagi cukup dinonaktifkan, tidak dihapus. Akun itu langsung keluar dari sesi yang sedang berjalan.</p>
-</section>

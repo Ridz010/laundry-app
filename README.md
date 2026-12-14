@@ -229,6 +229,21 @@ Ganti contoh password dengan password Anda sendiri. Perintah membuat akun jika b
 
 ## 5. Cara menggunakan aplikasi
 
+Tangkapan layar setiap halaman ada di `public/assets/screenshot/`, diurutkan sesuai alur pemakaian:
+
+| Folder | Isi |
+|---|---|
+| `01-publik` | Beranda (desktop dan ponsel), form ajukan jemput, validasi, halaman terkirim |
+| `02-login` | Login, login gagal, dashboard pemilik |
+| `03-antar-jemput` | Jemput dari permintaan website sampai order dibuat, jadwal antar sampai diterima, contoh batal, form petugas |
+| `04-order` | Pembayaran DP, status Selesai, Diambil dan lunas, nota, daftar dan form order |
+| `05-master-data` | Pelanggan dan layanan dari sisi pemilik |
+| `06-laporan` | Laporan bulanan, harian, sisa tagihan, rincian nota |
+| `07-pengguna` | Kelola pengguna: tambah kasir, ubah, nonaktifkan, ganti password |
+| `08-kasir` | Tampilan kasir: menu tanpa Pengguna, layanan tanpa tombol kelola, 403, login akun nonaktif |
+
+Gambar diambil dari aplikasi yang dijalankan dengan `schema.sql` dan `seed.sql`, lalu dipakai sesuai alur di atas. Nomor order, jemputan, dan tanggal di gambar mengikuti waktu pengambilan.
+
 ### 5.1 Dashboard
 
 Setelah login, Anda masuk ke dashboard (`/dashboard`). Data awal mencakup 9 pelanggan, 27 layanan, 9 order pada **16 Oktober 2026**, dengan nilai order Rp282.000 dan satu pembayaran Rp44.000. Pilih tanggal 16 Oktober 2026 untuk melihat data tersebut. Setiap pelanggan seed sudah punya nomor HP dan lokasi fiktif di sekitar Km 15, dan ada lima contoh antar jemput yang mewakili tiap status (Menunggu, Dijadwalkan, Selesai, Batal). Tarif awal perlu diverifikasi kembali dengan pemilik sebelum penggunaan nyata.
@@ -347,7 +362,8 @@ LaundryApp/
 │   ├── assets/
 │   │   ├── css/            Gaya tampilan
 │   │   ├── js/             Interaksi form order
-│   │   └── flowdiagram/    Diagram rancangan awal
+│   │   ├── flowdiagram/    ERD, flowchart, state, dan sequence diagram
+│   │   └── screenshot/     Tangkapan layar per alur
 │   ├── .htaccess
 │   └── index.php           Pintu masuk aplikasi
 ├── storage/logs/           Lokasi log kesalahan
@@ -398,7 +414,28 @@ flowchart TD
 
 Ubah `DB_DRIVER=pdo` menjadi `DB_DRIVER=mysqli` di `.env` untuk menggunakan MySQLi. Tidak perlu mengubah controller atau model. `ConnectionFactory` membuat implementasi yang sesuai, sedangkan kode lain memakai kontrak `DatabaseInterface`.
 
-Diagram rancangan awal tersedia di `public/assets/flowdiagram/`, termasuk ERD, alur login, order, pembayaran, status, dan laporan. Gambar ERD lama merupakan arsip rancangan sebelum penambahan lokasi. Skema SQL dan ERD teks berikut adalah acuan revisi ini.
+### Diagram
+
+Semua diagram ada di `public/assets/flowdiagram/` dan sudah mengikuti kode saat ini, termasuk antar jemput, status aktif pengguna, dan lokasi pelanggan.
+
+| No | Berkas | Isi |
+|---|---|---|
+| 01 | `01_erd_fisik.png` | Tabel, tipe kolom, kunci, dan aturan hapus |
+| 02 | `02_erd_konseptual.png` | ERD notasi Chen |
+| 03 | `03_alur_sistem_request.png` | Perjalanan satu request: CSRF, router, login, akun aktif, hak akses |
+| 04 | `04_user_flow_utama.png` | Navigasi pengunjung publik dan petugas |
+| 05 | `05_flow_login.png` | Login, kunci 5 kali gagal, rehash password seed, logout |
+| 06 | `06_flow_buat_order.png` | Simpan order, termasuk order dari jemputan |
+| 07 | `07_flow_pembayaran.png` | Catat pembayaran dan hitung status bayar |
+| 08 | `08_flow_status_cucian.png` | Ubah status cucian, termasuk Diambil otomatis dari antar |
+| 09 | `09_state_diagram_status.png` | Status cucian dan status pembayaran |
+| 10 | `10_flow_master_data.png` | Pelanggan dan layanan |
+| 11 | `11_flow_laporan.png` | Empat laporan dan unduh CSV |
+| 12 | `12_sequence_proses_bisnis.png` | Urutan dari pengajuan jemput sampai lunas |
+| 13 | `13_flow_pengajuan_jemput_publik.png` | Form jemput di website |
+| 14 | `14_flow_antar_jemput_petugas.png` | Jemput dan antar oleh petugas |
+| 15 | `15_state_diagram_antar_jemput.png` | Status antar jemput |
+| 16 | `16_flow_kelola_pengguna.png` | Kelola pengguna dan ganti password |
 
 ## 9. Struktur database
 
